@@ -300,6 +300,7 @@ function CommandGuide({ onPick, viewer }) {
             <span className="cmdGroupHint">{prefix.title}</span>
             <span className="cmdWho">{prefix.who}</span>
           </h4>
+          {prefix.note && <p className="helperText cmdGuideText">{prefix.note}</p>}
           <ul className="cmdList">
             {prefix.commands.map((command) => (
               <li key={command.id}>
@@ -512,7 +513,7 @@ export default function CommandPanel({ ctx, initialLine = '', onClose }) {
     if (parsed.ok && parsed.command?.danger && !isPreview && !(pending && pending.key === normalise(text))) {
       if (!isPrivate) remember(text);
       setPending({ text, key: normalise(text) });
-      push({ kind: 'echo', line: text }, { kind: 'warn', text: parsed.command.id === 'set-limiter' ? 'This changes how logs are deleted from now on, and can delete logs right away. Press Enter again, or tap Confirm, to run it.' : 'This deletes logs for good. Press Enter again, or tap Confirm, to run it.' });
+      push({ kind: 'echo', line: text }, { kind: 'warn', text: parsed.command.warn ? parsed.command.warn : parsed.command.id === 'set-limiter' ? 'This changes how logs are deleted from now on, and can delete logs right away. Press Enter again, or tap Confirm, to run it.' : 'This deletes logs for good. Press Enter again, or tap Confirm, to run it.' });
       return;
     }
     const confirmed = Boolean(pending && parsed.ok && pending.key === normalise(text));
@@ -709,7 +710,7 @@ export default function CommandPanel({ ctx, initialLine = '', onClose }) {
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="go"
-              maxLength={400}
+              maxLength={800}
               data-autofocus
               data-nolog
             />
