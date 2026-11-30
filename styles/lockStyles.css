@@ -1,0 +1,319 @@
+/* ==========================================================================
+   lockStyles.css
+   The lock screen (components/siteLock.js): while an admin lock is active, everyone who is not
+   staff sees the page blurred behind a translucent frosted screen, with the admin's message
+   drawn on it in gradients. When the lock ends while someone is on the page, the screen slides
+   up and away.
+   Colours, type, spacing, radii and motion all come from the design tokens (lib/siteDesign.js).
+   The few effect values below (--lock-*) belong to this screen only (Doctrine 24: a local
+   problem gets a local solution), and they are built from the tokens too.
+   Sections: 1. Gate and veil   2. Frosted screen   3. Card and title
+             4. The message (announcement markup)   5. Author, time and login
+             6. Motion   7. Small screens and accessibility
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Gate and veil
+   -------------------------------------------------------------------------- */
+/* The wrapper that makes the page inert while locked: it must not change the layout */
+.lockGate {
+  display: contents;
+}
+
+.lockVeil {
+  --lock-blur: 22px;
+  /* The message text: white to baby blue to light blue, readable on the dark screen */
+  --lock-text-gradient: linear-gradient(
+    100deg,
+    var(--color-text-primary) 0%,
+    var(--color-baby-blue) 52%,
+    color-mix(in srgb, var(--color-light-blue) 55%, white) 100%
+  );
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   2. Frosted screen: the blur itself and a soft, cool, translucent tint.
+   (Opacity is only ever set on the screen itself, never on .lockVeil: an ancestor with opacity
+   would stop the blur from seeing the page.)
+   -------------------------------------------------------------------------- */
+.lockGlass {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 50% at 18% 0%, color-mix(in srgb, var(--color-azure) 24%, transparent), transparent 72%),
+    radial-gradient(55% 50% at 88% 100%, color-mix(in srgb, var(--mention-booster-two-color) 20%, transparent), transparent 72%),
+    color-mix(in srgb, var(--color-bg-page) 52%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  -webkit-backdrop-filter: blur(var(--lock-blur)) saturate(1.3);
+  backdrop-filter: blur(var(--lock-blur)) saturate(1.3);
+}
+
+/* A browser without backdrop-filter cannot blur, so the screen hides the page instead */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lockGlass {
+    background: color-mix(in srgb, var(--color-bg-page) 95%, transparent);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. Card and title. The card has no surface: the text is drawn straight on the screen,
+   with a soft dark pool behind it so it stays readable over any page.
+   -------------------------------------------------------------------------- */
+.lockSheet {
+  position: relative;
+  display: flex;
+  height: 100%;
+  padding: max(var(--space-6), env(safe-area-inset-top)) max(var(--space-4), env(safe-area-inset-right)) max(var(--space-6), env(safe-area-inset-bottom)) max(var(--space-4), env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.lockCard {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  width: min(100%, 40rem);
+  margin: auto;
+  padding: var(--space-6) var(--space-2);
+  text-align: center;
+}
+
+.lockCard::before {
+  content: '';
+  position: absolute;
+  inset: -14% -10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-bg-page) 64%, transparent), transparent);
+  pointer-events: none;
+}
+
+.lockKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0.3rem 0.85rem;
+  font-family: var(--type-overline-family);
+  font-size: var(--type-overline-size);
+  font-weight: var(--type-overline-weight);
+  line-height: var(--type-overline-line-height);
+  letter-spacing: var(--type-overline-tracking);
+  text-transform: uppercase;
+  color: var(--color-baby-blue);
+  background: color-mix(in srgb, var(--color-baby-blue) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-baby-blue) 28%, transparent);
+  border-radius: var(--radius-pill);
+}
+
+.lockIcon {
+  flex: none;
+}
+
+/* The title: the azure flowing gradient of the site, drawn on the screen */
+.lockTitle {
+  margin: 0;
+  font-family: var(--type-h1-family);
+  font-size: var(--type-h1-size);
+  font-weight: var(--type-h1-weight);
+  line-height: var(--type-h1-line-height);
+  letter-spacing: var(--type-h1-tracking);
+  overflow-wrap: anywhere;
+  color: transparent;
+  background-image: var(--gradient-holo-flow-azure);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 2px 14px color-mix(in srgb, var(--color-azure) 35%, transparent));
+}
+
+/* --------------------------------------------------------------------------
+   4. The message. It is the markup of the announcements (AnnoMarkup, whose own styles are in
+   announcementStyles.css and aboutStyles.css and are used as they are). Plain text takes the
+   gradient; anything that has its own colour (links, bold, :colr: and :colrs: tags, chips, code)
+   keeps it. A soft shadow behind the letters keeps them readable over any page.
+   -------------------------------------------------------------------------- */
+.lockMessage {
+  width: 100%;
+  filter: drop-shadow(0 1px 8px color-mix(in srgb, var(--color-bg-page) 85%, transparent));
+}
+
+.lockMessage .md {
+  justify-items: center;
+}
+
+.lockMessage .mdP,
+.lockMessage .annoH,
+.lockMessage .mdList li {
+  width: fit-content;
+  max-width: 100%;
+  color: transparent;
+  background-image: var(--lock-text-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  overflow-wrap: anywhere;
+}
+
+.lockMessage .mdP,
+.lockMessage .mdList li {
+  font-size: var(--type-body-size);
+  line-height: 1.7;
+}
+
+/* Lists, tables, quotes and code stay left to right and as wide as their content */
+.lockMessage .mdList,
+.lockMessage .mdQuote,
+.lockMessage .mdCodeBlock,
+.lockMessage .annoTableWrap {
+  justify-self: center;
+  max-width: 100%;
+  text-align: left;
+}
+
+.lockMessage .annoImg,
+.lockMessage .annoVideo {
+  margin-inline: auto;
+}
+
+/* --------------------------------------------------------------------------
+   5. Author, time and the staff login
+   -------------------------------------------------------------------------- */
+.lockFoot {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.lockAuthor,
+.lockTime {
+  margin: 0;
+  font-family: var(--type-body-secondary-family);
+  font-size: var(--type-body-secondary-size);
+  line-height: var(--type-body-secondary-line-height);
+  color: var(--color-text-secondary);
+}
+
+.lockAuthor strong {
+  font-weight: 700;
+  color: transparent;
+  background-image: var(--gradient-holo-flow-azure);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.lockTime time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.lockUntil {
+  color: var(--color-text-muted);
+}
+
+.lockLogin {
+  margin-top: var(--space-2);
+}
+
+/* --------------------------------------------------------------------------
+   6. Motion: the screen clouds over (blur and tint fade in), the text rises, and the title
+   shimmers once. When the lock ends, the whole screen slides up and away: the blurred glass and
+   the text move together, with the same time and curve (620ms is --motion-lay, and LEAVE_MS in
+   components/siteLock.js is the same number).
+   -------------------------------------------------------------------------- */
+@keyframes lockGlassIn {
+  from { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
+}
+
+@keyframes lockRise {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes lockSlideUp {
+  to { transform: translateY(-100%); }
+}
+
+/* Only used when motion is reduced: a quick fade instead of the slide */
+@keyframes lockGlassOut {
+  to { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
+}
+
+@keyframes lockFadeOut {
+  to { opacity: 0; }
+}
+
+.lockGlass {
+  animation: lockGlassIn var(--motion-slow) var(--motion-ease) both;
+}
+
+.lockCard {
+  animation: lockRise var(--motion-slow) var(--motion-ease) 120ms both;
+}
+
+.lockTitle {
+  animation: roleShimmer 2.6s var(--motion-ease-in-out) 400ms 1 both;
+}
+
+/* The lock ended: the page below is already usable, so the leaving screen takes no clicks */
+.lockVeil[data-leaving='true'] {
+  pointer-events: none;
+}
+
+.lockVeil[data-leaving='true'] .lockGlass,
+.lockVeil[data-leaving='true'] .lockSheet {
+  animation: lockSlideUp var(--motion-lay) var(--motion-ease-in-out) both;
+}
+
+/* --------------------------------------------------------------------------
+   7. Small screens and accessibility
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .lockVeil {
+    --lock-blur: 16px;
+  }
+
+  .lockCard {
+    gap: var(--space-3);
+    padding-inline: 0;
+  }
+
+  .lockLogin {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lockGlass,
+  .lockCard,
+  .lockTitle {
+    animation: none;
+  }
+
+  .lockVeil[data-leaving='true'] .lockGlass {
+    animation: lockGlassOut 200ms ease-in both;
+  }
+
+  .lockVeil[data-leaving='true'] .lockSheet {
+    animation: lockFadeOut 200ms ease-in both;
+  }
+}
+
+/* Forced colours (high contrast modes) cannot draw gradient text, so the text is plain */
+@media (forced-colors: active) {
+  .lockTitle,
+  .lockAuthor strong,
+  .lockMessage .mdP,
+  .lockMessage .annoH,
+  .lockMessage .mdList li {
+    color: CanvasText;
+    background: none;
+    filter: none;
+  }
+}
