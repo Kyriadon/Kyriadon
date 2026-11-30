@@ -4,6 +4,8 @@
 //         Who may run it depends on the prefix (see roles in lib/commandRegistry.js):
 //         staff and managers, admins, developers. The roles are checked here, not in the browser.
 //         Every command that runs is logged, and so is every refused attempt.
+// Locks (@lock:site, @lock:page, @lock:unlock, @lock:status) are stored by lib/lockServer.js, read
+// by pages/api/lock.js and drawn by components/siteLock.js.
 // The commands themselves (names, colours, descriptions) live in lib/commandRegistry.js; the
 // commands that only change the page (view, filter, search ...) are run in the browser.
 // ============================================================================
@@ -30,6 +32,8 @@ import {
 import { STAFF_ACTIONS_REQUIRE_LOGIN, getStaffSession } from '../../lib/staffServer';
 import { NOTE_COLORS, NOTE_VISIBILITY, NOTE_VISIBILITY_LABEL, canUsePrefix, findCommand, findPrefix, hasCommandAccess, rolesOf } from '../../lib/commandRegistry';
 import { clearNotes, createNote, filterNotes, listNotes } from '../../lib/notesServer';
+import { LOCK_LIMITS, formatDuration, normalizePath, parseDuration } from '../../lib/lockShared';
+import { listLocks, locksAvailable, removeLocks, setLock } from '../../lib/lockServer';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
@@ -124,6 +128,108 @@ const noteLine = (note) => {
   const text = note.text.replace(/\s+/g, ' ');
   return `${note.pinned ? '[pinned] ' : ''}${note.authorName} (${NOTE_VISIBILITY_LABEL[note.visibility || 'all']}, ${note.color}, ${ago(note.updatedAt)}): ${text.length > 140 ? `${text.slice(0, 140)}...` : text}`;
 };
+
+// ----------------------------------------------------------------------------
+// Locks: @lock:site and @lock:page [page:/rules] [time:2h] [by:Jane_Doe] <message>
+// The message is the markup of the announcements (\n is a new line). The options come first.
+// ----------------------------------------------------------------------------
+const LOCK_OPTIONS = { site: ['time', 'author'], page: ['page', 'time', 'author'] };
+
+// "2026-11-24 18:30 UTC"
+const utc = (time) => `${new Date(time).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+
+// The options in front of the message. Only the options of the command count: a message that
+// starts with a word and a colon ("Update: back soon") is just a message.
+function readLockOptions(args, allowed) {
+  const options = {};
+  const tokens = args.split(/\s+/).filter(Boolean);
+  let index = 0;
+  for (; index < tokens.length; index += 1) {
+    const match = /^([a-z-]+):(.*)$/i.exec(tokens[index]);
+    const key = match ? PARAM_ALIASES[match[1].toLowerCase()] || match[1].toLowerCase() : '';
+    if (!match || !allowed.includes(key)) break;
+    options[key] = match[2];
+  }
+  return { options, text: tokens.slice(index).join(' ') };
+}
+
+// One active lock as a line of the answer
+const lockLine = (lock) => {
+  const text = lock.message.replace(/\s+/g, ' ');
+  return `${lock.scope === 'site' ? 'Whole site' : lock.path}: ${formatDuration(lock.until - Date.now())} left (until ${utc(lock.until)}), by ${lock.author || lock.by}: ${text.length > 80 ? `${text.slice(0, 80)}...` : text}`;
+};
+
+// Checks a lock command and starts the lock
+async function startLock({ command, args, user }) {
+  const isSite = command.id === 'site';
+  if (!locksAvailable()) throw new CommandError('Locks need the Redis store (KV_REST_API_URL and KV_REST_API_TOKEN). Without it a lock would not reach every visitor.', 503);
+  const { options, text } = readLockOptions(args, LOCK_OPTIONS[command.id]);
+
+  // Which page
+  let path = null;
+  if (!isSite) {
+    if (options.page === undefined) throw new CommandError('Say which page, for example @lock:page page:/rules time:2h Back soon.');
+    const found = normalizePath(options.page);
+    if (!found.ok) throw new CommandError(found.error);
+    path = found.value;
+  }
+
+  // For how long: a page 24 hours at most, the whole site 7 days at most (1 hour if left out)
+  let ms = LOCK_LIMITS.defaultMs;
+  if (options.time !== undefined) {
+    const parsed = parseDuration(options.time);
+    if (!parsed.ok) throw new CommandError(parsed.error);
+    ms = parsed.ms;
+  }
+  if (ms < LOCK_LIMITS.minMs) throw new CommandError('A lock lasts 1 minute at least.');
+  if (isSite && ms > LOCK_LIMITS.siteMaxMs) throw new CommandError('The whole site can be locked for 7 days at most.');
+  if (!isSite && ms > LOCK_LIMITS.pageMaxMs) throw new CommandError('A page can be locked for 24 hours at most. To lock for longer, lock the whole site (up to 7 days).');
+
+  // Who wrote it: the name typed after by: (_ is a space), or the admin who ran the command
+  const typedAuthor = String(options.author ?? '').replace(/_/g, ' ').replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim();
+  if (typedAuthor.length > LOCK_LIMITS.author) throw new CommandError(`The author name can have ${LOCK_LIMITS.author} characters at most.`);
+  const author = typedAuthor || user.name;
+
+  // The message: \n is a new line
+  const message = text.replace(/\\n/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').trim();
+  if (!message) throw new CommandError(`Write the message after the options, for example @lock:${command.id} ${isSite ? '' : 'page:/rules '}time:2h Back soon.`);
+  if (message.length > LOCK_LIMITS.message) throw new CommandError(`The message can have ${LOCK_LIMITS.message} characters at most. Yours has ${message.length}.`);
+
+  const live = await listLocks({ prune: true });
+  const existing = live.find((lock) => (isSite ? lock.scope === 'site' : lock.scope === 'page' && lock.path === path));
+  if (!isSite && !existing && live.filter((lock) => lock.scope === 'page').length >= LOCK_LIMITS.pages) {
+    throw new CommandError(`There are already ${LOCK_LIMITS.pages} page locks. End some with @lock:unlock.`);
+  }
+  const now = Date.now();
+  await setLock({ scope: isSite ? 'site' : 'page', path, message, author, by: user.name, at: now, until: now + ms });
+
+  const target = isSite ? 'the whole site' : path;
+  const siteToo = !isSite && live.some((lock) => lock.scope === 'site') ? ' The whole site is locked too, and its lock shows first.' : '';
+  return { message: `${existing ? 'Changed the lock on' : 'Locked'} ${target} for ${formatDuration(ms)} (until ${utc(now + ms)}). Everyone who is not staff sees it, with ${author} as the author. Staff are not locked out. End it early with @lock:unlock ${isSite ? 'site' : path}.${siteToo}` };
+}
+
+// @lock:unlock <site|all|/page>
+async function endLock(target) {
+  const word = String(target || '').trim();
+  const live = await listLocks({ prune: true });
+  if (word.toLowerCase() === 'all') {
+    if (!live.length) return { message: 'Nothing is locked.' };
+    await removeLocks(live);
+    return { message: `Ended ${plural(live.length, 'lock')}. Everything is open again.` };
+  }
+  if (word.toLowerCase() === 'site') {
+    const site = live.filter((lock) => lock.scope === 'site');
+    if (!site.length) return { message: 'The whole site is not locked.' };
+    await removeLocks(site);
+    return { message: 'The whole site is open again.' };
+  }
+  const found = normalizePath(word);
+  if (!found.ok) throw new CommandError(`${found.error} Or write site or all.`);
+  const page = live.filter((lock) => lock.scope === 'page' && lock.path === found.value);
+  if (!page.length) return { message: `${found.value} is not locked.` };
+  await removeLocks(page);
+  return { message: `${found.value} is open again.` };
+}
 
 // Runs one command and returns { message, deleted?, reload? }
 async function runCommand({ prefix, command, args, user, viewer, release, req }) {
@@ -255,6 +361,18 @@ async function runCommand({ prefix, command, args, user, viewer, release, req })
       return { message: 'Every hidden log is visible again.', reload: true };
     }
 
+    // ---------------------------------------------------------------- lock (admins)
+    case 'lock:site':
+    case 'lock:page':
+      return startLock({ command, args, user });
+    case 'lock:unlock':
+      return endLock(words[0]);
+    case 'lock:status': {
+      const live = await listLocks({ prune: true });
+      if (!live.length) return { message: locksAvailable() ? 'Nothing is locked.' : 'Nothing is locked. Locks cannot be stored here without Redis.' };
+      return { message: [`${plural(live.length, 'lock')} active (staff are never locked out):`, ...live.map(lockLine)].join('\n') };
+    }
+
     // ---------------------------------------------------------------- dev
     case 'dev:set-limiter': {
       const limit = Number(words[0]);
@@ -329,7 +447,7 @@ async function handleRequest(req, res) {
   const prefix = findPrefix(body.prefix);
   const command = findCommand(prefix, body.command);
   if (!prefix || !command || command.where !== 'server') return res.status(400).json({ error: 'Unknown command' });
-  const args = String(body.args ?? '').trim().slice(0, 300);
+  const args = String(body.args ?? '').trim().slice(0, command.maxArgs || 300);
   const line = `@${prefix.id}:${command.id}${args ? ` ${args}` : ''}`;
   // Commands with private text (notes) never put that text in the logs
   const shown = command.secret ? `@${prefix.id}:${command.id} (text hidden)` : line;
