@@ -9,6 +9,7 @@ import { SessionProvider } from 'next-auth/react';
 import { buildCssVariables, fonts } from '../lib/siteDesign';
 import { AccountProvider } from '../lib/accountClient';
 import TextSelection from '../components/textSelection';
+import SiteLock from '../components/siteLock';
 
 // Global CSS must be imported here (Next.js pages router rule)
 import '../styles/homeStyles.css';
@@ -31,9 +32,6 @@ import '../styles/accountStyles.css';
 // Experiments modal styles (flowing purple, dark purple, dark baby blue and teal surface)
 import '../styles/experimentsStyles.css';
 
-// Staff controls: menu item, opening scene and the Staff Controls modal
-import '../styles/staffControlsStyles.css';
-
 // Announcements page, cards, manager and custom markup styles
 import '../styles/announcementStyles.css';
 
@@ -48,6 +46,9 @@ import '../styles/notesStyles.css';
 
 // Profile showcase (/api/preview/profile/effects/display)
 import '../styles/profileEffects.css';
+
+// Lock screen (blurred glass and message, shown to non-staff while an admin lock is active)
+import '../styles/lockStyles.css';
 
 // Text selection, site-wide: the blue twin of the purple == highlight (loaded last on purpose)
 import '../styles/selectionStyles.css';
@@ -132,10 +133,13 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
       <TextSelection />
       {/* Profile, roles and staff login state of the signed-in user */}
       <AccountProvider>
-        {/* Keyed by the page, so each page starts its fade in fresh */}
-        <div key={pathOf(router.asPath)} className="pageTransition" data-leaving={leaving ? 'true' : undefined}>
-          <Component {...pageProps} />
-        </div>
+        {/* The site lock: while an admin lock is active (@lock:site, @lock:page) the page is blurred and blocked for everyone who is not staff */}
+        <SiteLock>
+          {/* Keyed by the page, so each page starts its fade in fresh */}
+          <div key={pathOf(router.asPath)} className="pageTransition" data-leaving={leaving ? 'true' : undefined}>
+            <Component {...pageProps} />
+          </div>
+        </SiteLock>
       </AccountProvider>
     </SessionProvider>
   );
