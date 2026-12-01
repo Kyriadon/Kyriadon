@@ -4,7 +4,7 @@
 // one page, see pages/api/commands.js) everyone who is not staff sees the page blurred behind
 // a frosted, translucent screen with the admin's message drawn on it in gradients. The message uses
 // the markup of the announcements (components/announcementMarkup.js, used as it is), and the
-// author and the time left are shown under it. Staff, managers, admins and developers are never
+// author (coloured by their role) and the time left are shown under it. Staff, managers, admins and developers are never
 // locked: the server tells each visitor whether they are exempt (pages/api/lock.js).
 //
 //   <SiteLock>{page}</SiteLock>   wraps the page in pages/_app.js. While locked the page is
@@ -19,7 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { signIn, useSession } from 'next-auth/react';
 import dynamic from 'next/dynamic';
-import { activeLockFor, formatDuration, normalizePath } from '../lib/lockShared';
+import { activeLockFor, formatDuration, lockAuthorTone, normalizePath } from '../lib/lockShared';
 
 // The announcement markup is only loaded when a lock is shown, so no other page pays for it
 const AnnoMarkup = dynamic(() => import('./announcementMarkup').then((module) => module.AnnoMarkup), { ssr: false });
@@ -64,13 +64,16 @@ function LockScreen({ lock, leaving, offset, signedOut, onDone }) {
       <div className="lockGlass" aria-hidden="true" />
       <div className="lockSheet" ref={sheetRef} tabIndex={-1}>
         <section className="lockCard">
-          <p className="lockKicker">
-            <svg className="lockIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {/* The "Locked by the staff" pill is one SVG: the outline, the lock and the label (the label is
+              pinned to its width with textLength, so the pill is the same in every font) */}
+          <svg className="lockKicker" viewBox="0 0 188 28" role="img" aria-label="Locked by the staff">
+            <rect className="lockKickerPill" x="0.5" y="0.5" width="187" height="27" rx="13.5" />
+            <g className="lockKickerIcon" transform="translate(14 6) scale(0.6667)" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="5" y="11" width="14" height="9" rx="2.5" />
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </svg>
-            Locked by the staff
-          </p>
+            </g>
+            <text className="lockKickerText" x="38" y="18.2" textLength="134" lengthAdjust="spacing">LOCKED BY THE STAFF</text>
+          </svg>
           <h1 className="lockTitle" id="lockTitle">
             {isSite ? 'This site is locked' : 'This page is locked'}
           </h1>
@@ -80,15 +83,18 @@ function LockScreen({ lock, leaving, offset, signedOut, onDone }) {
           <div className="lockFoot">
             {lock.author && (
               <p className="lockAuthor">
-                Written by <strong>{lock.author}</strong>
+                Written by <strong className="lockAuthorName" data-tone={lockAuthorTone(lock)}>{lock.author}</strong>
               </p>
             )}
             <p className="lockTime">
-              Unlocks in <Countdown until={lock.until} offset={offset} onDone={onDone} /> <span className="lockUntil">(until {until})</span>
+              <span className="lockCountdown">
+                Unlocks in <Countdown until={lock.until} offset={offset} onDone={onDone} />
+              </span>{' '}
+              <span className="lockUntil">(until {until})</span>
             </p>
           </div>
           {signedOut && (
-            <button type="button" className="btn btnSecondary lockLogin" onClick={() => signIn('discord')}>
+            <button type="button" className="btn btnPrimary lockLogin" onClick={() => signIn('discord')}>
               Staff? Log in with Discord
             </button>
           )}
