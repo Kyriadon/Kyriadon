@@ -1,12 +1,13 @@
 // ============================================================================
 // /api/lock
 //   GET  the locks that are active right now, and whether the viewer is exempt from them.
-//        { locks: [{ scope, path, message, author, at, until }], exempt, serverNow }
+//        { locks: [{ scope, path, message, author, role, at, until }], exempt, serverNow }
 // Anyone may read it: the lock screen of every visitor (components/siteLock.js) asks for it.
 // A lock is set and ended by admins with @lock:site, @lock:page and @lock:unlock (see
 // pages/api/commands.js). Staff, managers, admins and developers are exempt: that is checked
 // here with their Discord roles, never in the browser, and only when a lock is active. Nothing
-// that identifies the admin who set a lock is sent. A failed read answers 500, and the browser
+// that identifies the admin who set a lock is sent (only the role the lock was written under, which
+// colours the author's name on the lock screen). A failed read answers 500, and the browser
 // keeps what it knew. It is not written to the logs, because every visitor asks every minute.
 // ============================================================================
 import { getServerSession } from 'next-auth/next';
@@ -33,7 +34,7 @@ export default async function handler(req, res) {
       if (userId) exempt = hasCommandAccess(await getViewerRoles(userId));
     }
     return res.status(200).json({
-      locks: locks.map(({ scope, path, message, author, at, until }) => ({ scope, path, message, author, at, until })),
+      locks: locks.map(({ scope, path, message, author, role, at, until }) => ({ scope, path, message, author, role, at, until })),
       exempt,
       serverNow: Date.now(),
     });
