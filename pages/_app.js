@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { SessionProvider } from 'next-auth/react';
+import { Analytics } from '@vercel/analytics/next';
 import { buildCssVariables, fonts } from '../lib/siteDesign';
 import { AccountProvider } from '../lib/accountClient';
 import TextSelection from '../components/textSelection';
@@ -144,6 +145,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
           </div>
         </SiteLock>
       </AccountProvider>
+      <Analytics />
     </SessionProvider>
   );
 }
