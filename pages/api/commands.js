@@ -32,7 +32,7 @@ import {
 import { STAFF_ACTIONS_REQUIRE_LOGIN, getStaffSession } from '../../lib/staffServer';
 import { NOTE_COLORS, NOTE_VISIBILITY, NOTE_VISIBILITY_LABEL, canUsePrefix, findCommand, findPrefix, hasCommandAccess, rolesOf } from '../../lib/commandRegistry';
 import { clearNotes, createNote, filterNotes, listNotes } from '../../lib/notesServer';
-import { LOCK_LIMITS, formatDuration, normalizePath, parseDuration } from '../../lib/lockShared';
+import { LOCK_LIMITS, formatDuration, lockRoleOf, normalizePath, parseDuration } from '../../lib/lockShared';
 import { listLocks, locksAvailable, removeLocks, setLock } from '../../lib/lockServer';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
@@ -160,7 +160,7 @@ const lockLine = (lock) => {
 };
 
 // Checks a lock command and starts the lock
-async function startLock({ command, args, user }) {
+async function startLock({ command, args, user, viewer }) {
   const isSite = command.id === 'site';
   if (!locksAvailable()) throw new CommandError('Locks need the Redis store (KV_REST_API_URL and KV_REST_API_TOKEN). Without it a lock would not reach every visitor.', 503);
   const { options, text } = readLockOptions(args, LOCK_OPTIONS[command.id]);
@@ -201,7 +201,7 @@ async function startLock({ command, args, user }) {
     throw new CommandError(`There are already ${LOCK_LIMITS.pages} page locks. End some with @lock:unlock.`);
   }
   const now = Date.now();
-  await setLock({ scope: isSite ? 'site' : 'page', path, message, author, by: user.name, at: now, until: now + ms });
+  await setLock({ scope: isSite ? 'site' : 'page', path, message, author, by: user.name, role: lockRoleOf(viewer), at: now, until: now + ms });
 
   const target = isSite ? 'the whole site' : path;
   const siteToo = !isSite && live.some((lock) => lock.scope === 'site') ? ' The whole site is locked too, and its lock shows first.' : '';
@@ -364,7 +364,7 @@ async function runCommand({ prefix, command, args, user, viewer, release, req })
     // ---------------------------------------------------------------- lock (admins)
     case 'lock:site':
     case 'lock:page':
-      return startLock({ command, args, user });
+      return startLock({ command, args, user, viewer });
     case 'lock:unlock':
       return endLock(words[0]);
     case 'lock:status': {
