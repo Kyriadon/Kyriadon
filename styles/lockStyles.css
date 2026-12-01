@@ -1,8 +1,8 @@
 /* ==========================================================================
    lockStyles.css
    The lock screen (components/siteLock.js): while an admin lock is active, everyone who is not
-   staff sees the page blurred behind a translucent frosted screen, with the admin's message
-   drawn on it in gradients. When the lock ends while someone is on the page, the screen slides
+   staff sees the page behind a near-black, translucent frosted screen (the texture of the page
+   still shows through), with the admin's message drawn on it in gradients. When the lock ends while someone is on the page, the screen slides
    up and away.
    Colours, type, spacing, radii and motion all come from the design tokens (lib/siteDesign.js).
    The few effect values below (--lock-*) belong to this screen only (Doctrine 24: a local
@@ -21,7 +21,20 @@
 }
 
 .lockVeil {
-  --lock-blur: 22px;
+  /* The frosted screen. These three numbers are all there is to tune: how much the page is blurred,
+     how dark it is made (1 = as it is, 0 = black), and how black the tint over it is. */
+  --lock-blur: 8px;
+  --lock-dim: 0.5;
+  --lock-tint: 52%;
+  /* The countdown: a flowing grey (first and last stops match, so the flow has no seam) */
+  --lock-flow-grey: linear-gradient(
+    90deg,
+    var(--color-text-muted) 0%,
+    var(--color-text-secondary) 25%,
+    var(--color-text-primary) 50%,
+    var(--color-text-secondary) 75%,
+    var(--color-text-muted) 100%
+  );
   /* The message text: white to baby blue to light blue, readable on the dark screen */
   --lock-text-gradient: linear-gradient(
     100deg,
@@ -36,20 +49,18 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. Frosted screen: the blur itself and a soft, cool, translucent tint.
+   2. Frosted screen: a light blur, the page dimmed to almost black, and a near-black translucent
+   tint. It stays translucent, so the texture of the page below can still be seen.
    (Opacity is only ever set on the screen itself, never on .lockVeil: an ancestor with opacity
    would stop the blur from seeing the page.)
    -------------------------------------------------------------------------- */
 .lockGlass {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(60% 50% at 18% 0%, color-mix(in srgb, var(--color-azure) 24%, transparent), transparent 72%),
-    radial-gradient(55% 50% at 88% 100%, color-mix(in srgb, var(--mention-booster-two-color) 20%, transparent), transparent 72%),
-    color-mix(in srgb, var(--color-bg-page) 52%, transparent);
+  background: color-mix(in srgb, var(--color-bg-page) var(--lock-tint), transparent);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-text-primary) 14%, transparent);
-  -webkit-backdrop-filter: blur(var(--lock-blur)) saturate(1.3);
-  backdrop-filter: blur(var(--lock-blur)) saturate(1.3);
+  -webkit-backdrop-filter: blur(var(--lock-blur)) saturate(0.8) brightness(var(--lock-dim));
+  backdrop-filter: blur(var(--lock-blur)) saturate(0.8) brightness(var(--lock-dim));
 }
 
 /* A browser without backdrop-filter cannot blur, so the screen hides the page instead */
@@ -94,26 +105,32 @@
   pointer-events: none;
 }
 
+/* "Locked by the staff": one SVG (components/siteLock.js). Its sizes are SVG units, 1 unit = 1px at
+   the width below, so the type size is set in pixels here (0.6875rem, --type-overline-size). */
 .lockKicker {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+  display: block;
+  width: 188px;
+  max-width: 100%;
+  height: auto;
   margin: 0;
-  padding: 0.3rem 0.85rem;
-  font-family: var(--type-overline-family);
-  font-size: var(--type-overline-size);
-  font-weight: var(--type-overline-weight);
-  line-height: var(--type-overline-line-height);
-  letter-spacing: var(--type-overline-tracking);
-  text-transform: uppercase;
-  color: var(--color-baby-blue);
-  background: color-mix(in srgb, var(--color-baby-blue) 9%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-baby-blue) 28%, transparent);
-  border-radius: var(--radius-pill);
+  overflow: visible;
 }
 
-.lockIcon {
-  flex: none;
+.lockKickerPill {
+  fill: color-mix(in srgb, var(--color-baby-blue) 9%, transparent);
+  stroke: color-mix(in srgb, var(--color-baby-blue) 28%, transparent);
+  stroke-width: 1;
+}
+
+.lockKickerIcon {
+  stroke: var(--color-baby-blue);
+}
+
+.lockKickerText {
+  font-family: var(--type-overline-family);
+  font-size: 11px;
+  font-weight: var(--type-overline-weight);
+  fill: var(--color-baby-blue);
 }
 
 /* The title: the azure flowing gradient of the site, drawn on the screen */
@@ -199,19 +216,40 @@
   color: var(--color-text-secondary);
 }
 
-.lockAuthor strong {
+/* The author's name takes the gradient of their role (the tone is picked in lib/lockShared.js):
+   owner is the azure gradient of the footer credit "Made with a heart by Kyriadon", developer is the
+   Developer gradient (flowing, like the Role Studio), staff and everyone else the Staff grey */
+.lockAuthorName {
   font-weight: 700;
   color: transparent;
-  background-image: var(--gradient-holo-flow-azure);
+  background-image: var(--role-staff-gradient);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
 }
 
+.lockAuthorName[data-tone='owner'] {
+  background-image: var(--role-creator-gradient);
+}
+
+.lockAuthorName[data-tone='developer'] {
+  background-image: var(--role-developer-gradient);
+  animation: roleShimmer 3s linear infinite;
+}
+
+/* "Unlocks in 14 min": a flowing grey gradient (roleShimmer is in homeStyles.css) */
+.lockCountdown {
+  color: transparent;
+  background-image: var(--lock-flow-grey);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: roleShimmer 3s linear infinite;
+}
+
 .lockTime time {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-primary);
 }
 
 .lockUntil {
@@ -229,7 +267,7 @@
    components/siteLock.js is the same number).
    -------------------------------------------------------------------------- */
 @keyframes lockGlassIn {
-  from { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
+  from { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1) brightness(1); backdrop-filter: blur(0) saturate(1) brightness(1); }
 }
 
 @keyframes lockRise {
@@ -242,7 +280,7 @@
 
 /* Only used when motion is reduced: a quick fade instead of the slide */
 @keyframes lockGlassOut {
-  to { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
+  to { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1) brightness(1); backdrop-filter: blur(0) saturate(1) brightness(1); }
 }
 
 @keyframes lockFadeOut {
@@ -276,7 +314,7 @@
    -------------------------------------------------------------------------- */
 @media (max-width: 640px) {
   .lockVeil {
-    --lock-blur: 16px;
+    --lock-blur: 6px;
   }
 
   .lockCard {
@@ -292,7 +330,9 @@
 @media (prefers-reduced-motion: reduce) {
   .lockGlass,
   .lockCard,
-  .lockTitle {
+  .lockTitle,
+  .lockAuthorName,
+  .lockCountdown {
     animation: none;
   }
 
@@ -308,12 +348,27 @@
 /* Forced colours (high contrast modes) cannot draw gradient text, so the text is plain */
 @media (forced-colors: active) {
   .lockTitle,
-  .lockAuthor strong,
+  .lockAuthorName,
+  .lockAuthorName[data-tone],
+  .lockCountdown,
   .lockMessage .mdP,
   .lockMessage .annoH,
   .lockMessage .mdList li {
     color: CanvasText;
     background: none;
     filter: none;
+  }
+
+  .lockKickerPill {
+    fill: none;
+    stroke: CanvasText;
+  }
+
+  .lockKickerIcon {
+    stroke: CanvasText;
+  }
+
+  .lockKickerText {
+    fill: CanvasText;
   }
 }
