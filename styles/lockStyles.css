@@ -1,9 +1,9 @@
 /* ==========================================================================
    lockStyles.css
    The lock screen (components/siteLock.js): while an admin lock is active, everyone who is not
-   staff sees the page behind a near-black, translucent frosted screen (the texture of the page
-   still shows through), with the admin's message drawn on it in gradients. When the lock ends while someone is on the page, the screen slides
-   up and away.
+   staff sees the page behind a translucent frosted screen that is 80% black (the texture of the
+   page still shows through), with the admin's message drawn on it in gradients. When the lock
+   ends while someone is on the page, the screen slides up and away.
    Colours, type, spacing, radii and motion all come from the design tokens (lib/siteDesign.js).
    The few effect values below (--lock-*) belong to this screen only (Doctrine 24: a local
    problem gets a local solution), and they are built from the tokens too.
@@ -21,11 +21,10 @@
 }
 
 .lockVeil {
-  /* The frosted screen. These three numbers are all there is to tune: how much the page is blurred,
-     how dark it is made (1 = as it is, 0 = black), and how black the tint over it is. */
+  /* The frosted screen. These two numbers are all there is to tune: how much the page is blurred,
+     and how black the screen over it is (80% black, so 20% of the page shows through). */
   --lock-blur: 8px;
-  --lock-dim: 0.5;
-  --lock-tint: 52%;
+  --lock-tint: 80%;
   /* The countdown: a flowing grey (first and last stops match, so the flow has no seam) */
   --lock-flow-grey: linear-gradient(
     90deg,
@@ -49,8 +48,8 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. Frosted screen: a light blur, the page dimmed to almost black, and a near-black translucent
-   tint. It stays translucent, so the texture of the page below can still be seen.
+   2. Frosted screen: a light blur and an 80% black translucent tint. It stays translucent, so the
+   texture of the page below can still be seen.
    (Opacity is only ever set on the screen itself, never on .lockVeil: an ancestor with opacity
    would stop the blur from seeing the page.)
    -------------------------------------------------------------------------- */
@@ -59,8 +58,8 @@
   inset: 0;
   background: color-mix(in srgb, var(--color-bg-page) var(--lock-tint), transparent);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--color-text-primary) 14%, transparent);
-  -webkit-backdrop-filter: blur(var(--lock-blur)) saturate(0.8) brightness(var(--lock-dim));
-  backdrop-filter: blur(var(--lock-blur)) saturate(0.8) brightness(var(--lock-dim));
+  -webkit-backdrop-filter: blur(var(--lock-blur)) saturate(0.8);
+  backdrop-filter: blur(var(--lock-blur)) saturate(0.8);
 }
 
 /* A browser without backdrop-filter cannot blur, so the screen hides the page instead */
@@ -105,11 +104,11 @@
   pointer-events: none;
 }
 
-/* "Locked by the staff": one SVG (components/siteLock.js). Its sizes are SVG units, 1 unit = 1px at
+/* "Locked by staff": one SVG (components/siteLock.js). Its sizes are SVG units, 1 unit = 1px at
    the width below, so the type size is set in pixels here (0.6875rem, --type-overline-size). */
 .lockKicker {
   display: block;
-  width: 188px;
+  width: 140px;
   max-width: 100%;
   height: auto;
   margin: 0;
@@ -133,7 +132,7 @@
   fill: var(--color-baby-blue);
 }
 
-/* The title: the azure flowing gradient of the site, drawn on the screen */
+/* The title: plain white (the site's primary text colour) */
 .lockTitle {
   margin: 0;
   font-family: var(--type-h1-family);
@@ -142,12 +141,7 @@
   line-height: var(--type-h1-line-height);
   letter-spacing: var(--type-h1-tracking);
   overflow-wrap: anywhere;
-  color: transparent;
-  background-image: var(--gradient-holo-flow-azure);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  filter: drop-shadow(0 2px 14px color-mix(in srgb, var(--color-azure) 35%, transparent));
+  color: var(--color-text-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -261,13 +255,12 @@
 }
 
 /* --------------------------------------------------------------------------
-   6. Motion: the screen clouds over (blur and tint fade in), the text rises, and the title
-   shimmers once. When the lock ends, the whole screen slides up and away: the blurred glass and
+   6. Motion: the screen clouds over (blur and tint fade in) and the text rises. When the lock ends, the whole screen slides up and away: the blurred glass and
    the text move together, with the same time and curve (620ms is --motion-lay, and LEAVE_MS in
    components/siteLock.js is the same number).
    -------------------------------------------------------------------------- */
 @keyframes lockGlassIn {
-  from { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1) brightness(1); backdrop-filter: blur(0) saturate(1) brightness(1); }
+  from { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
 }
 
 @keyframes lockRise {
@@ -280,7 +273,7 @@
 
 /* Only used when motion is reduced: a quick fade instead of the slide */
 @keyframes lockGlassOut {
-  to { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1) brightness(1); backdrop-filter: blur(0) saturate(1) brightness(1); }
+  to { opacity: 0; -webkit-backdrop-filter: blur(0) saturate(1); backdrop-filter: blur(0) saturate(1); }
 }
 
 @keyframes lockFadeOut {
@@ -293,10 +286,6 @@
 
 .lockCard {
   animation: lockRise var(--motion-slow) var(--motion-ease) 120ms both;
-}
-
-.lockTitle {
-  animation: roleShimmer 2.6s var(--motion-ease-in-out) 400ms 1 both;
 }
 
 /* The lock ended: the page below is already usable, so the leaving screen takes no clicks */
@@ -330,7 +319,6 @@
 @media (prefers-reduced-motion: reduce) {
   .lockGlass,
   .lockCard,
-  .lockTitle,
   .lockAuthorName,
   .lockCountdown {
     animation: none;
@@ -347,7 +335,6 @@
 
 /* Forced colours (high contrast modes) cannot draw gradient text, so the text is plain */
 @media (forced-colors: active) {
-  .lockTitle,
   .lockAuthorName,
   .lockAuthorName[data-tone],
   .lockCountdown,
