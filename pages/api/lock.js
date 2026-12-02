@@ -6,8 +6,9 @@
 // A lock is set and ended by admins with @lock:site, @lock:page and @lock:unlock (see
 // pages/api/commands.js). Staff, managers, admins and developers are exempt: that is checked
 // here with their Discord roles, never in the browser, and only when a lock is active. Nothing
-// that identifies the admin who set a lock is sent (only the role the lock was written under, which
-// colours the author's name on the lock screen). A failed read answers 500, and the browser
+// that identifies the admin who set a lock is sent: only the author the lock shows (none, or
+// "Anonymous", when the lock was set with privacy:hide or privacy:anonymous) and the role it was
+// written under, which colours the author's name on the lock screen. A failed read answers 500, and the browser
 // keeps what it knew. It is not written to the logs, because every visitor asks every minute.
 // ============================================================================
 import { getServerSession } from 'next-auth/next';
@@ -15,6 +16,7 @@ import { authOptions } from './auth/[...nextauth]';
 import { getViewerRoles, rateLimited } from '../../lib/logServer';
 import { hasCommandAccess } from '../../lib/commandRegistry';
 import { listLocks } from '../../lib/lockServer';
+import { lockPublicAuthor } from '../../lib/lockShared';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -34,7 +36,7 @@ export default async function handler(req, res) {
       if (userId) exempt = hasCommandAccess(await getViewerRoles(userId));
     }
     return res.status(200).json({
-      locks: locks.map(({ scope, path, message, author, role, at, until }) => ({ scope, path, message, author, role, at, until })),
+      locks: locks.map((lock) => ({ scope: lock.scope, path: lock.path, message: lock.message, ...lockPublicAuthor(lock), at: lock.at, until: lock.until })),
       exempt,
       serverNow: Date.now(),
     });
