@@ -4,7 +4,8 @@
 // one page, see pages/api/commands.js) everyone who is not staff sees the page blurred behind
 // a frosted, translucent screen with the admin's message drawn on it in gradients. The message uses
 // the markup of the announcements (components/announcementMarkup.js, used as it is), and the
-// author (coloured by their role) and the time left are shown under it. Staff, managers, admins and developers are never
+// author (coloured by their role, or hidden, or "Anonymous", see privacy: in lib/commandRegistry.js)
+// and the time left are shown under it. Staff, managers, admins and developers are never
 // locked: the server tells each visitor whether they are exempt (pages/api/lock.js).
 //
 //   <SiteLock>{page}</SiteLock>   wraps the page in pages/_app.js. While locked the page is
@@ -64,18 +65,18 @@ function LockScreen({ lock, leaving, offset, signedOut, onDone }) {
       <div className="lockGlass" aria-hidden="true" />
       <div className="lockSheet" ref={sheetRef} tabIndex={-1}>
         <section className="lockCard">
-          {/* The "Locked by the staff" pill is one SVG: the outline, the lock and the label (the label is
+          {/* The "Locked by staff" pill is one SVG: the outline, the lock and the label (the label is
               pinned to its width with textLength, so the pill is the same in every font) */}
-          <svg className="lockKicker" viewBox="0 0 188 28" role="img" aria-label="Locked by the staff">
-            <rect className="lockKickerPill" x="0.5" y="0.5" width="187" height="27" rx="13.5" />
+          <svg className="lockKicker" viewBox="0 0 140 28" role="img" aria-label="Locked by staff">
+            <rect className="lockKickerPill" x="0.5" y="0.5" width="139" height="27" rx="13.5" />
             <g className="lockKickerIcon" transform="translate(14 6) scale(0.6667)" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="5" y="11" width="14" height="9" rx="2.5" />
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </g>
-            <text className="lockKickerText" x="38" y="18.2" textLength="134" lengthAdjust="spacing">LOCKED BY THE STAFF</text>
+            <text className="lockKickerText" x="38" y="18" textLength="88" lengthAdjust="spacing">Locked by staff</text>
           </svg>
           <h1 className="lockTitle" id="lockTitle">
-            {isSite ? 'This site is locked' : 'This page is locked'}
+            {isSite ? 'Site locked' : 'Page locked'}
           </h1>
           <div className="lockMessage" id="lockMessage">
             <AnnoMarkup text={lock.message} />
@@ -83,7 +84,7 @@ function LockScreen({ lock, leaving, offset, signedOut, onDone }) {
           <div className="lockFoot">
             {lock.author && (
               <p className="lockAuthor">
-                Written by <strong className="lockAuthorName" data-tone={lockAuthorTone(lock)}>{lock.author}</strong>
+                Locked by <strong className="lockAuthorName" data-tone={lockAuthorTone(lock)}>{lock.author}</strong>
               </p>
             )}
             <p className="lockTime">
