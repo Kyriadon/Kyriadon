@@ -130,10 +130,12 @@ const noteLine = (note) => {
 };
 
 // ----------------------------------------------------------------------------
-// Locks: @lock:site and @lock:page [page:/rules] [time:2h] [by:Jane_Doe] <message>
+// Locks: @lock:site and @lock:page [page:/rules] [time:2h] [by:Jane_Doe] [privacy:anonymous] <message>
 // The message is the markup of the announcements (\n is a new line). The options come first.
 // ----------------------------------------------------------------------------
-const LOCK_OPTIONS = { site: ['time', 'author'], page: ['page', 'time', 'author'] };
+const LOCK_OPTIONS = { site: ['time', 'author', 'privacy'], page: ['page', 'time', 'author', 'privacy'] };
+// privacy:hide shows no author on the lock screen, privacy:anonymous shows "Anonymous"
+const LOCK_PRIVACY_WORDS = { hide: 'hide', hidden: 'hide', anonymous: 'anonymous', anon: 'anonymous' };
 
 // "2026-11-24 18:30 UTC"
 const utc = (time) => `${new Date(time).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
@@ -156,7 +158,8 @@ function readLockOptions(args, allowed) {
 // One active lock as a line of the answer
 const lockLine = (lock) => {
   const text = lock.message.replace(/\s+/g, ' ');
-  return `${lock.scope === 'site' ? 'Whole site' : lock.path}: ${formatDuration(lock.until - Date.now())} left (until ${utc(lock.until)}), by ${lock.author || lock.by}: ${text.length > 80 ? `${text.slice(0, 80)}...` : text}`;
+  const privacy = lock.privacy === 'hide' ? ' (author hidden)' : lock.privacy === 'anonymous' ? ' (shown as Anonymous)' : '';
+  return `${lock.scope === 'site' ? 'Whole site' : lock.path}: ${formatDuration(lock.until - Date.now())} left (until ${utc(lock.until)}), by ${lock.author || lock.by}${privacy}: ${text.length > 80 ? `${text.slice(0, 80)}...` : text}`;
 };
 
 // Checks a lock command and starts the lock
@@ -190,6 +193,14 @@ async function startLock({ command, args, user, viewer }) {
   if (typedAuthor.length > LOCK_LIMITS.author) throw new CommandError(`The author name can have ${LOCK_LIMITS.author} characters at most.`);
   const author = typedAuthor || user.name;
 
+  // Privacy: the real author stays in the record (for @lock:status), visitors only get what lockPublicAuthor allows
+  let privacy = '';
+  if (options.privacy !== undefined) {
+    const word = String(options.privacy).toLowerCase();
+    privacy = Object.hasOwn(LOCK_PRIVACY_WORDS, word) ? LOCK_PRIVACY_WORDS[word] : '';
+    if (!privacy) throw new CommandError('Privacy can be hide (no author) or anonymous (shows Anonymous), for example privacy:anonymous.');
+  }
+
   // The message: \n is a new line
   const message = text.replace(/\\n/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '').trim();
   if (!message) throw new CommandError(`Write the message after the options, for example @lock:${command.id} ${isSite ? '' : 'page:/rules '}time:2h Back soon.`);
@@ -201,11 +212,12 @@ async function startLock({ command, args, user, viewer }) {
     throw new CommandError(`There are already ${LOCK_LIMITS.pages} page locks. End some with @lock:unlock.`);
   }
   const now = Date.now();
-  await setLock({ scope: isSite ? 'site' : 'page', path, message, author, by: user.name, role: lockRoleOf(viewer), at: now, until: now + ms });
+  await setLock({ scope: isSite ? 'site' : 'page', path, message, author, by: user.name, role: lockRoleOf(viewer), privacy, at: now, until: now + ms });
 
   const target = isSite ? 'the whole site' : path;
+  const shownAs = privacy === 'hide' ? 'no author shown' : privacy === 'anonymous' ? 'Anonymous as the author' : `${author} as the author`;
   const siteToo = !isSite && live.some((lock) => lock.scope === 'site') ? ' The whole site is locked too, and its lock shows first.' : '';
-  return { message: `${existing ? 'Changed the lock on' : 'Locked'} ${target} for ${formatDuration(ms)} (until ${utc(now + ms)}). Everyone who is not staff sees it, with ${author} as the author. Staff are not locked out. End it early with @lock:unlock ${isSite ? 'site' : path}.${siteToo}` };
+  return { message: `${existing ? 'Changed the lock on' : 'Locked'} ${target} for ${formatDuration(ms)} (until ${utc(now + ms)}). Everyone who is not staff sees it, with ${shownAs}. Staff are not locked out. End it early with @lock:unlock ${isSite ? 'site' : path}.${siteToo}` };
 }
 
 // @lock:unlock <site|all|/page>
