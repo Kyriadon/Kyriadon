@@ -54,12 +54,16 @@ async function handler(req, res) {
     res.setHeader('Content-Range', `bytes ${start}-${end}/${buffer.length}`);
     res.setHeader('Content-Length', end - start + 1);
     res.status(206);
-    return req.method === 'HEAD' ? res.end() : res.end(buffer.subarray(start, end + 1));
+    return req.method === 'HEAD'
+      ? res.end()
+      : sendBuffer(res, buffer.subarray(start, end + 1));
   }
 
   res.setHeader('Content-Length', buffer.length);
   res.status(200);
-  return req.method === 'HEAD' ? res.end() : res.end(buffer);
+  return req.method === 'HEAD'
+    ? res.end()
+    : sendBuffer(res, buffer);
 }
 
 export default withErrors('/api/announcements/media', handler);
