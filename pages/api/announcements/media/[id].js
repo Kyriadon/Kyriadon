@@ -10,6 +10,20 @@ import { readMedia } from '../../../../lib/announcementsServer';
 // Videos can be a few MB, more than the default answer limit allows
 export const config = { api: { responseLimit: false } };
 
+async function sendBuffer(res, buffer) {
+  const CHUNK_BYTES = 64 * 1024;
+
+  for (let offset = 0; offset < buffer.length; offset += CHUNK_BYTES) {
+    const piece = buffer.subarray(offset, offset + CHUNK_BYTES);
+
+    if (!res.write(piece)) {
+      await new Promise((resolve) => res.once('drain', resolve));
+    }
+  }
+
+  return res.end();
+}
+
 async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
