@@ -104,34 +104,6 @@
   pointer-events: none;
 }
 
-/* "Locked by staff": one SVG (components/siteLock.js). Its sizes are SVG units, 1 unit = 1px at
-   the width below, so the type size is set in pixels here (0.6875rem, --type-overline-size). */
-.lockKicker {
-  display: block;
-  width: 140px;
-  max-width: 100%;
-  height: auto;
-  margin: 0;
-  overflow: visible;
-}
-
-.lockKickerPill {
-  fill: color-mix(in srgb, var(--color-baby-blue) 9%, transparent);
-  stroke: color-mix(in srgb, var(--color-baby-blue) 28%, transparent);
-  stroke-width: 1;
-}
-
-.lockKickerIcon {
-  stroke: var(--color-baby-blue);
-}
-
-.lockKickerText {
-  font-family: var(--type-overline-family);
-  font-size: 11px;
-  font-weight: var(--type-overline-weight);
-  fill: var(--color-baby-blue);
-}
-
 /* The title: plain white (the site's primary text colour) */
 .lockTitle {
   margin: 0;
@@ -344,18 +316,5 @@
     color: CanvasText;
     background: none;
     filter: none;
-  }
-
-  .lockKickerPill {
-    fill: none;
-    stroke: CanvasText;
-  }
-
-  .lockKickerIcon {
-    stroke: CanvasText;
-  }
-
-  .lockKickerText {
-    fill: CanvasText;
   }
 }
