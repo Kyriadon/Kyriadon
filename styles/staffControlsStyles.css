@@ -1,8 +1,8 @@
 /* ============================================================================
    staffControlsStyles.css
    1. The "Staff controls" button in the Account modal (white overlay and a small jiggle on hover)
-   2. The opening scene (a black screen under a translucent frosted sheet, letters bobbing once with
-      one blended teal, cyan and baby blue gradient, then a motion blurred slide up)
+   2. The opening scene (a black screen under a translucent frosted sheet, an H1 style title whose
+      letters bob once with one blended, flowing teal and cyan gradient, then a motion blurred slide up)
    3. The Staff Controls modal (flowing azure surface, note boxes, fullscreen)
    Colours, gradients and timings are the named tokens --staff-controls-* (lib/siteDesign.js).
    Every animation and transition has a reduced motion fallback at the end of each section.
@@ -119,8 +119,8 @@
    2. Opening scene
    A black screen (--staff-controls-scene-black) with a translucent frosted sheet on top of it
    (--staff-controls-scene-sheet) that blurs the black screen. The page behind is never shown blurred.
-   The black screen and the sheet leave together. The letters are one blended teal, cyan and baby
-   blue gradient that runs across the whole text.
+   The black screen and the sheet leave together. The title is styled like an H1 heading, and its
+   letters are one blended teal and cyan gradient that runs across the whole text.
    -------------------------------------------------------------------------- */
 .studioBackdrop:has(> .sheetDialog[data-tone='staff-controls']) {
   transition: padding var(--motion-slow) var(--motion-ease);
@@ -193,17 +193,20 @@
   border: 0;
 }
 
+/* The loading title looks like an H1 heading (the site's H1 family, size, weight and tracking). The line
+   height stays at 1.25: the gradient is painted inside each letter's box, and a tighter line height
+   would cut the tails of letters such as g. */
 .scLoading {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
   gap: 0 0.4em;
-  font-family: var(--font-special);
-  font-size: clamp(1.9rem, 6.4vw, 3.4rem);
-  font-weight: 800;
+  font-family: var(--type-h1-family);
+  font-size: var(--type-h1-size);
+  font-weight: var(--type-h1-weight);
   line-height: 1.25;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--type-h1-tracking);
   /* A soft glow, so the blended gradient reads as a gentle blur of light */
   filter: drop-shadow(0 0 0.45em var(--staff-controls-loading-glow));
 }
@@ -220,7 +223,7 @@
 .scLetter {
   display: inline-block;
   color: var(--staff-controls-accent);
-  background-image: var(--staff-controls-loading-gradient);
+  background-image: var(--staff-controls-loading-title-gradient);
   background-size: var(--w, 20em) 100%;
   background-position: calc(var(--ox, 0px) * -1) 0;
   background-repeat: repeat-x;
