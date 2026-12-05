@@ -22,9 +22,9 @@
   grid-area: hero;
 }
 
-/* Resources hero: emerald green */
-.heroPanel[data-tone='emerald'] .heroGlow {
-  background: var(--gradient-holo-hero-emerald);
+/* Resources hero: grey */
+.heroPanel[data-tone='grey'] .heroGlow {
+  background: var(--gradient-holo-hero-grey);
 }
 
 /* Two panels per row, one on phones */
