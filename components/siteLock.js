@@ -65,16 +65,6 @@ function LockScreen({ lock, leaving, offset, signedOut, onDone }) {
       <div className="lockGlass" aria-hidden="true" />
       <div className="lockSheet" ref={sheetRef} tabIndex={-1}>
         <section className="lockCard">
-          {/* The "Locked by staff" pill is one SVG: the outline, the lock and the label (the label is
-              pinned to its width with textLength, so the pill is the same in every font) */}
-          <svg className="lockKicker" viewBox="0 0 140 28" role="img" aria-label="Locked by staff">
-            <rect className="lockKickerPill" x="0.5" y="0.5" width="139" height="27" rx="13.5" />
-            <g className="lockKickerIcon" transform="translate(14 6) scale(0.6667)" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="5" y="11" width="14" height="9" rx="2.5" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-            </g>
-            <text className="lockKickerText" x="38" y="18" textLength="88" lengthAdjust="spacing">Locked by staff</text>
-          </svg>
           <h1 className="lockTitle" id="lockTitle">
             {isSite ? 'Site locked' : 'Page locked'}
           </h1>
