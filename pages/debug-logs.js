@@ -246,14 +246,15 @@ function Highlight({ text, query }) {
 }
 
 // ----------------------------------------------------------------------------
-// LevelBadge: icon and label (meaning is never carried by colour alone)
+// LevelBadge: icon and label (meaning is never carried by colour alone).
+// A server log's badge says "Server" instead of its level label.
 // ----------------------------------------------------------------------------
 function LevelBadge({ level, server = false }) {
   const { label, tone, Icon } = levelMeta[level];
   return (
     <span className="badge levelBadge" data-tone={tone} data-server={server}>
       <Icon size={12} />
-      {label}
+      {server ? 'Server' : label}
     </span>
   );
 }
