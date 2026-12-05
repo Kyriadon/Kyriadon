@@ -5,9 +5,8 @@
 // Staff logins and their reviews are only listed for staff and admins; admins also
 // see a bobbing red ! on a staff login nobody has reviewed yet.
 // Staff logins are "server" logs: pinned to the top (advanced and raw) with the red pin of the
-// sticky notes, marked with a bold Server badge and, in the advanced list, panel art like the
-// Rules page (components/ruleArt.js style) that fills with the site's light blue, azure and light
-// purple gradient on hover. Styles: styles/debugStyles.css.
+// sticky notes. They look like every other log (same card, same raw line) in a purple theme.
+// Styles: styles/debugStyles.css.
 // Developers get the raw view by default and the "relevant to this release"
 // section. Staff, managers, admins and developers get the Command panel (@prefix:command,
 // components/commandPanel.js); each role only sees the prefixes it may use. The header, footer and search palette come from components/siteShell.js.
@@ -128,24 +127,6 @@ const pinServerLogs = (rows) => {
   const pinned = rows.filter(isServerLog);
   return pinned.length ? [...pinned, ...rows.filter((log) => !isServerLog(log))] : rows;
 };
-
-// Server badge: the site's neutral badge with the word in bold
-function ServerTag() {
-  return <span className="badge serverBadge" data-tone="neutral">Server</span>;
-}
-
-// Panel art for server logs: a server rack, drawn like the art on the Rules page (outlines two deep)
-function ServerArt() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <rect x="3" y="3.2" width="18" height="5" rx="1.6" fill="currentColor" fillOpacity="0.14" strokeWidth="0.8" />
-      <rect x="3" y="9.5" width="18" height="5" rx="1.6" fill="currentColor" fillOpacity="0.14" strokeWidth="0.8" />
-      <rect x="3" y="15.8" width="18" height="5" rx="1.6" fill="currentColor" fillOpacity="0.14" strokeWidth="0.8" />
-      <path d="M6.2 5.7h.01M6.2 12h.01M6.2 18.3h.01" strokeWidth="1.4" />
-      <path d="M10 5.7h7M10 12h7M10 18.3h7" strokeWidth="0.6" strokeOpacity="0.8" />
-    </svg>
-  );
-}
 
 // Fields shown for one log in the raw view, in a stable order
 const rawShape = (log) => {
@@ -384,18 +365,12 @@ function LogCards({ logs, query, onOpen, approvalOf }) {
         return (
           <li key={log.id}>
             <button type="button" className="logRow" data-level={log.level} data-flagged={waiting} data-server={server} onClick={() => onOpen(log)} data-nolog>
-              {server && (
-                <>
-                  <span className="logBackdrop" aria-hidden="true"><span className="logArt"><ServerArt /><span className="logArtGlow" /></span></span>
-                  <span className="logPin" role="img" aria-label="Pinned" title="Pinned" />
-                </>
-              )}
+              {server && <span className="logPin" role="img" aria-label="Pinned" title="Pinned" />}
               <span className="logRowIcon"><Icon size={16} /></span>
               <span className="logRowBody">
                 <span className="logRowTop">
                   <span className="logRowCodeGroup">
                     <code className="mdCode"><Highlight text={log.code} query={query} /></code>
-                    {server && <ServerTag />}
                   </span>
                   <span className="logRowTime" title={formatTime(log.time)}>{relativeTime(log.time)}</span>
                 </span>
@@ -430,7 +405,6 @@ function RawBox({ logs, query, onOpen, approvalOf }) {
             <span className="rawTime">{formatTime(log.time)}</span>
             <span className="rawLevel">{log.level.toUpperCase()}</span>
             <span className="rawCode"><Highlight text={log.code} query={query} /></span>
-            {isServerLog(log) && <ServerTag />}
             <span className="rawReason"><Highlight text={log.reason} query={query} /></span>
             <span className="rawUser"><Highlight text={log.user?.name || 'anonymous'} query={query} /></span>
           </button>
