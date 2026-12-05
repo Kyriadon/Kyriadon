@@ -436,96 +436,26 @@
 }
 
 /* --------------------------------------------------------------------------
-   6b. Server logs: pinned staff logins with panel art
-   Same construction as the Rules page panels: a backdrop clips an enlarged
-   illustration, which the lower right edge of the card crops.
+   6b. Server logs: pinned staff logins
+   A server log is a normal log card (the same layout as info, warning and error) in a purple
+   theme, with the red pin of the sticky notes stuck in the middle of its top edge.
    -------------------------------------------------------------------------- */
 
-/* Server card: the pin sticks out of the top edge, the art stays behind the content */
+/* Purple theme: the card's level colour is the site's purple (the colour of the code and of the search
+   highlight), so its icon and its hover border turn purple the way info turns blue. The card is
+   positioned, so the pin can stick out of its top edge. */
 .logRow[data-server='true'] {
+  --level-color: var(--mention-booster-two-color);
   position: relative;
-  isolation: isolate;
 }
 
-/* Backdrop: clips the art to the card so nothing can spill outside it */
-.logBackdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-/* Panel art: bigger than the card, faded in from the lower right (same mask as the Rules art) */
-.logArt {
-  position: absolute;
-  right: -1.5rem;
-  bottom: -2.75rem;
-  width: 9rem;
-  height: 9rem;
-  color: var(--color-text-secondary);
-  opacity: 0.3;
-  -webkit-mask-image: linear-gradient(150deg, transparent 8%, #000 70%);
-  mask-image: linear-gradient(150deg, transparent 8%, #000 70%);
-  transition: opacity var(--motion-base) linear;
-}
-
-.logArt svg {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  transition: opacity var(--motion-base) linear;
-}
-
-/* Hover art: the same drawing as a mask, filled with the site's light blue, azure and light purple gradient */
-.logArtGlow {
-  position: absolute;
-  inset: 0;
-  background: var(--gradient-holo-flow-azure);
-  background-size: 200% 100%;
-  background-repeat: repeat-x;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3.2' width='18' height='5' rx='1.6' fill='black' fill-opacity='0.14' stroke-width='0.8'/%3E%3Crect x='3' y='9.5' width='18' height='5' rx='1.6' fill='black' fill-opacity='0.14' stroke-width='0.8'/%3E%3Crect x='3' y='15.8' width='18' height='5' rx='1.6' fill='black' fill-opacity='0.14' stroke-width='0.8'/%3E%3Cpath d='M6.2 5.7h.01M6.2 12h.01M6.2 18.3h.01' stroke-width='1.4'/%3E%3Cpath d='M10 5.7h7M10 12h7M10 18.3h7' stroke-width='0.6' stroke-opacity='0.8'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3.2' width='18' height='5' rx='1.6' fill='black' fill-opacity='0.14' stroke-width='0.8'/%3E%3Crect x='3' y='9.5' width='18' height='5' rx='1.6' fill='black' fill-opacity='0.14' stroke-width='0.8'/%3E%3Crect x='3' y='15.8' width='18' height='5' rx='1.6' fill='black' fill-opacity='0.14' stroke-width='0.8'/%3E%3Cpath d='M6.2 5.7h.01M6.2 12h.01M6.2 18.3h.01' stroke-width='1.4'/%3E%3Cpath d='M10 5.7h7M10 12h7M10 18.3h7' stroke-width='0.6' stroke-opacity='0.8'/%3E%3C/svg%3E") center / contain no-repeat;
-  opacity: 0;
-  transition: opacity var(--motion-base) linear;
-}
-
-/* Hover, keyboard focus and tap: the art comes forward and turns into the flowing gradient */
-.logRow[data-server='true']:is(:hover, :focus-visible, :active) .logArt {
-  opacity: 0.7;
-}
-
-.logRow[data-server='true']:is(:hover, :focus-visible, :active) .logArt svg {
-  opacity: 0;
-}
-
-.logRow[data-server='true']:is(:hover, :focus-visible, :active) .logArtGlow {
-  opacity: 1;
-  animation: holoFlow var(--motion-flow) linear infinite;
-}
-
-/* Reduced motion: the gradient stays still */
-@media (prefers-reduced-motion: reduce) {
-  .logArtGlow {
-    animation: none !important;
-  }
-}
-
-/* Code and server badge sit together on the left of the top line */
+/* The code sits on the left of the top line */
 .logRowCodeGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-/* Server badge: the site's neutral badge, with the word in bold */
-.badge.serverBadge {
-  font-weight: 700;
 }
 
 /* The red pin of the sticky notes (same look as a pinned note), stuck in the middle of the top edge */
@@ -545,15 +475,6 @@
   width: 1.1rem;
   height: 1.1rem;
   transform: translateX(-50%);
-}
-
-/* Smaller art on phones, so the text keeps the room */
-@media (max-width: 640px) {
-  .logArt {
-    right: -1.25rem;
-    width: 7.5rem;
-    height: 7.5rem;
-  }
 }
 
 .showMore {
@@ -624,17 +545,18 @@
   color: var(--color-text-muted);
 }
 
-/* Raw view, server line: a small pin at the start and the server badge, lined up with the text */
+/* Raw view, server line: the same purple theme as the card (the level label turns purple) */
+.rawLine[data-server='true'] {
+  --level-color: var(--mention-booster-two-color);
+}
+
+/* Raw view, server line: a small pin at the start, lined up with the text */
 .rawPin {
   flex: none;
   align-self: center;
   width: 0.8rem;
   height: 0.8rem;
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
-}
-
-.rawLine .serverBadge {
-  align-self: center;
 }
 
 .rawJson {
