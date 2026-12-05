@@ -152,8 +152,8 @@ export default function ResourcesPage() {
       <div className="resPage">
         {/* Hero: the same component as the other pages */}
         <section className="heroShell areaHero" aria-labelledby="heroTitle">
-          {/* Hero in the emerald tone */}
-          <div className="heroPanel" data-tone="emerald">
+          {/* Hero in the grey tone */}
+          <div className="heroPanel" data-tone="grey">
             <div className="heroGlow" aria-hidden="true" />
             <div className="heroContent">
               <h1 id="heroTitle">{content.hero.title}</h1>
