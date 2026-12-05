@@ -1,8 +1,8 @@
 // ============================================================================
 // staffControls.js
 // The Staff Controls modal (opened from "Staff controls" in the user menu, only for staff
-// who are logged in, and admins). It opens with a scene: "Loading Staff Controls" with the
-// letters bobbing and a gradient flowing through them, then the translucent screen slides up
+// who are logged in, and admins). It opens with a scene: "Loading Staff Controls" as an H1 style title
+// with the letters bobbing and a teal and cyan gradient flowing through them, then the translucent screen slides up
 // with a motion blur and reveals the modal. Ctrl + F (Cmd + F on Apple devices) switches the
 // modal to fullscreen and back. Every section is a note box with a Title Case title; the
 // default titles, the timings and the colours live in lib/siteDesign.js (staffControls*).
@@ -73,7 +73,7 @@ function RoleChip({ role }) {
   );
 }
 
-// The letters bob up and down once, in a wave. One blended gradient (teal, cyan, baby blue) runs across
+// The letters bob up and down once, in a wave. One blended gradient (teal and cyan) runs across
 // the WHOLE text and flows through it: every letter paints the same gradient, sized to the whole text
 // (--w) and shifted by the letter's own distance from the left edge (--ox), so the colours blend from
 // letter to letter instead of each letter having one colour. The sizes are measured, and measured
@@ -250,6 +250,7 @@ export default function StaffControls({ onClose }) {
                 <button type="button" className="btn btnPrimary" onClick={openManager}>
                   <IconMegaphone size={16} />
                   Open Announcements Manager
+                  <IconArrowRight />
                 </button>
               </div>
             </NoteBox>
