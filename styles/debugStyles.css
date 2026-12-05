@@ -627,6 +627,12 @@
   gap: 0.3rem;
 }
 
+/* The level badge of a server log is purple, the way the Error badge is red */
+.badge.levelBadge[data-server='true'] {
+  --badge-fg: var(--mention-booster-two-color);
+  --badge-bg: color-mix(in srgb, var(--mention-booster-two-color) 16%, transparent);
+}
+
 /* --------------------------------------------------------------------------
    9. Controls modal: delete, download editor, relevant logs
    -------------------------------------------------------------------------- */
@@ -896,25 +902,32 @@
 }
 
 /* --------------------------------------------------------------------------
-   8b. Error and warning logs: the code and the reason take the colour of the
-   log (red for errors, yellow for warnings), the same way info logs have
-   their own. Info logs are not touched here.
+   8b. Error, warning and server logs: the code and the reason take the colour of the
+   log (red for errors, yellow for warnings, purple for server logs, which are the staff logins),
+   the same way info logs have their own. Info logs are not touched here.
    -------------------------------------------------------------------------- */
 .detailGrid[data-level='warning'],
 .rawJson[data-level='warning'] { --level-color: var(--level-warning-color); }
 .detailGrid[data-level='error'],
 .rawJson[data-level='error'] { --level-color: var(--level-error-color); }
 
-.logRow:is([data-level='warning'], [data-level='error']) .mdCode,
-.logRow:is([data-level='warning'], [data-level='error']) .logRowReason,
-.rawLine:is([data-level='warning'], [data-level='error']) .rawCode,
-.rawLine:is([data-level='warning'], [data-level='error']) .rawReason,
-.detailGrid:is([data-level='warning'], [data-level='error']) .mdCode,
-.detailGrid:is([data-level='warning'], [data-level='error']) .detailReason,
-.rawJson:is([data-level='warning'], [data-level='error']) .rawCodeValue,
-.rawJson:is([data-level='warning'], [data-level='error']) .rawReasonValue,
-.manageRow:is([data-level='warning'], [data-level='error']) .mdCode,
-.manageRow:is([data-level='warning'], [data-level='error']) .manageReason {
+/* The level colour of a server log is the site's purple everywhere. The extra [data-level] makes these
+   rules stronger than the info, warning and error colours of the same elements (the delete list
+   sets its own further down), so purple always wins. */
+.detailGrid[data-server='true'][data-level],
+.rawJson[data-server='true'][data-level],
+.manageRow[data-server='true'][data-level] { --level-color: var(--mention-booster-two-color); }
+
+.logRow:is([data-level='warning'], [data-level='error'], [data-server='true']) .mdCode,
+.logRow:is([data-level='warning'], [data-level='error'], [data-server='true']) .logRowReason,
+.rawLine:is([data-level='warning'], [data-level='error'], [data-server='true']) .rawCode,
+.rawLine:is([data-level='warning'], [data-level='error'], [data-server='true']) .rawReason,
+.detailGrid:is([data-level='warning'], [data-level='error'], [data-server='true']) .mdCode,
+.detailGrid:is([data-level='warning'], [data-level='error'], [data-server='true']) .detailReason,
+.rawJson:is([data-level='warning'], [data-level='error'], [data-server='true']) .rawCodeValue,
+.rawJson:is([data-level='warning'], [data-level='error'], [data-server='true']) .rawReasonValue,
+.manageRow:is([data-level='warning'], [data-level='error'], [data-server='true']) .mdCode,
+.manageRow:is([data-level='warning'], [data-level='error'], [data-server='true']) .manageReason {
   color: var(--level-color);
 }
 
