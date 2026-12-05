@@ -248,10 +248,10 @@ function Highlight({ text, query }) {
 // ----------------------------------------------------------------------------
 // LevelBadge: icon and label (meaning is never carried by colour alone)
 // ----------------------------------------------------------------------------
-function LevelBadge({ level }) {
+function LevelBadge({ level, server = false }) {
   const { label, tone, Icon } = levelMeta[level];
   return (
-    <span className="badge levelBadge" data-tone={tone}>
+    <span className="badge levelBadge" data-tone={tone} data-server={server}>
       <Icon size={12} />
       {label}
     </span>
@@ -418,7 +418,7 @@ function RawBox({ logs, query, onOpen, approvalOf }) {
 function RawJson({ log }) {
   const lines = JSON.stringify(rawShape(log), null, 2).split('\n');
   return (
-    <pre className="rawJson" data-level={log.level}>
+    <pre className="rawJson" data-level={log.level} data-server={isServerLog(log)}>
       {lines.map((line, index) => {
         const parts = line.match(/^(\s*)"([^"]+)": (.*?)(,?)$/);
         if (!parts) return <span key={index}>{`${line}\n`}</span>;
@@ -517,11 +517,11 @@ function LogDetail({ log, viewer, activeView, query, approval, onDecide, onOpenA
       {activeView === 'raw' ? (
         <RawJson log={log} />
       ) : (
-        <div className="detailGrid" data-level={log.level}>
+        <div className="detailGrid" data-level={log.level} data-server={isServerLog(log)}>
           <section className="detailSection">
             <h5 className="studioLabel">Code</h5>
             <div className="detailInline">
-              <LevelBadge level={log.level} />
+              <LevelBadge level={log.level} server={isServerLog(log)} />
               <code className="mdCode"><Highlight text={log.code} query={query} /></code>
             </div>
           </section>
@@ -986,7 +986,7 @@ function ManageLogs({ logs, onDelete }) {
           {shown.map((log) => {
             const { Icon } = levelMeta[log.level];
             return (
-              <li key={log.id} className="manageRow" data-level={log.level}>
+              <li key={log.id} className="manageRow" data-level={log.level} data-server={isServerLog(log)}>
                 <span className="manageIcon"><Icon size={16} /></span>
                 <span className="manageBody">
                   <span className="manageTop">
