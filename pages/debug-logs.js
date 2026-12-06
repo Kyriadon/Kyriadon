@@ -122,6 +122,20 @@ const userLabel = (log) => (log.user ? `${log.user.name} (${log.user.id})` : 'an
 // the STAFF_LOGIN code (the log API renames look-alikes from browsers), so the code is enough to know.
 const isServerLog = (log) => log?.code === 'STAFF_LOGIN';
 
+// Server icon: two stacked units with a light and a slot each (it replaces the level icon on server logs)
+function IconServer({ size = 16 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="4.5" width="16" height="6" rx="1.8" />
+      <rect x="4" y="13.5" width="16" height="6" rx="1.8" />
+      <path d="M7.5 7.5h.01M7.5 16.5h.01M11.5 7.5h5M11.5 16.5h5" />
+    </svg>
+  );
+}
+
+// The icon of a log: the server icon for a server log, otherwise the icon of its level
+const iconOf = (log) => (isServerLog(log) ? IconServer : levelMeta[log.level].Icon);
+
 // Pins server logs to the top, keeping whatever order was picked inside both groups
 const pinServerLogs = (rows) => {
   const pinned = rows.filter(isServerLog);
@@ -246,11 +260,12 @@ function Highlight({ text, query }) {
 }
 
 // ----------------------------------------------------------------------------
-// LevelBadge: icon and label (meaning is never carried by colour alone).
-// A server log's badge says "Server" instead of its level label.
+// LevelBadge: icon and label (meaning is never carried by colour alone)
 // ----------------------------------------------------------------------------
 function LevelBadge({ level, server = false }) {
-  const { label, tone, Icon } = levelMeta[level];
+  const { label, tone, Icon: LevelIcon } = levelMeta[level];
+  // A server log shows the server icon instead of the icon of its level
+  const Icon = server ? IconServer : LevelIcon;
   return (
     <span className="badge levelBadge" data-tone={tone} data-server={server}>
       <Icon size={12} />
@@ -360,7 +375,7 @@ function LogCards({ logs, query, onOpen, approvalOf }) {
   return (
     <ul className="logList">
       {logs.map((log) => {
-        const { Icon } = levelMeta[log.level];
+        const Icon = iconOf(log);
         const waiting = approvalOf(log)?.status === 'pending';
         const server = isServerLog(log);
         return (
@@ -985,7 +1000,7 @@ function ManageLogs({ logs, onDelete }) {
       ) : (
         <ul className="manageList">
           {shown.map((log) => {
-            const { Icon } = levelMeta[log.level];
+            const Icon = iconOf(log);
             return (
               <li key={log.id} className="manageRow" data-level={log.level} data-server={isServerLog(log)}>
                 <span className="manageIcon"><Icon size={16} /></span>
