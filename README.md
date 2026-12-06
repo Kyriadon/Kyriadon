@@ -39,13 +39,22 @@ The exact dependency versions and supported Node engine are defined in `package.
 git clone https://github.com/Kyriadon/Kyriadon.git
 cd Kyriadon
 npm install
-cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Before starting the app, create `.env.local` in the repository root and add the variables below. Do not commit this file or place real credentials in tracked files.
 
-The repository may not contain an `.env.example` yet. If it does not, create `.env.local` manually using the variable list below. Do not copy real credentials into tracked files.
+```dotenv
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=replace-with-a-long-random-secret
+DISCORD_CLIENT_ID=your-discord-client-id
+DISCORD_CLIENT_SECRET=your-discord-client-secret
+DISCORD_INVITE_CODE=your-invite-code
+
+# Required for persistent shared application state
+KV_REST_API_URL=https://your-upstash-redis-url
+KV_REST_API_TOKEN=your-upstash-redis-token
+```
 
 ### Environment variables
 
