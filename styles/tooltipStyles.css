@@ -1,0 +1,72 @@
+/* ============================================================================
+   tooltipStyles.css
+   Site-wide tooltips: the look of every title="..." on the site. The browser's own bubble cannot
+   be styled, so components/siteTooltip.js hides it and draws this one instead: the dark surface of
+   the site in a small text box. Every value comes from the --tooltip-* tokens (lib/siteDesign.js,
+   tooltipTokens), so nothing is typed twice and a new title="..." needs no CSS at all.
+   ============================================================================ */
+
+/* The tooltip box. It is fixed to the screen and starts at the top left corner; the script moves it
+   next to the element with a transform. It never takes the pointer and its text cannot be selected.
+   It fades in (the fade is data-open, set by the script one frame after the box is shown). */
+.siteTooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--tooltip-z-index);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(var(--tooltip-max-width), calc(100vw - 1rem));
+  padding: var(--tooltip-padding-y) var(--tooltip-padding-x);
+  font-family: var(--font-ui);
+  font-size: var(--tooltip-font-size);
+  font-weight: var(--tooltip-font-weight);
+  line-height: var(--tooltip-line-height);
+  color: var(--tooltip-text);
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: var(--tooltip-background);
+  border: 1px solid var(--tooltip-border);
+  border-radius: var(--tooltip-radius);
+  box-shadow: var(--tooltip-shadow);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transition: opacity var(--motion-fast) linear;
+}
+
+/* Hidden means gone: no box, nothing to hover, nothing for a screen reader */
+.siteTooltip[hidden] {
+  display: none;
+}
+
+/* Shown: fully visible */
+.siteTooltip[data-open='true'] {
+  opacity: 1;
+}
+
+/* Reduced motion: the tooltip just appears */
+@media (prefers-reduced-motion: reduce) {
+  .siteTooltip {
+    transition: none;
+  }
+}
+
+/* Forced colours: the system colours take over, and the edge stays visible */
+@media (forced-colors: active) {
+  .siteTooltip {
+    color: CanvasText;
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* Print: tooltips are never printed */
+@media print {
+  .siteTooltip {
+    display: none !important;
+  }
+}
