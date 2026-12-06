@@ -9,6 +9,7 @@ import { SessionProvider } from 'next-auth/react';
 import { buildCssVariables, fonts } from '../lib/siteDesign';
 import { AccountProvider } from '../lib/accountClient';
 import TextSelection from '../components/textSelection';
+import SiteTooltip from '../components/siteTooltip';
 import SiteLock from '../components/siteLock';
 
 // Global CSS must be imported here (Next.js pages router rule)
@@ -52,6 +53,9 @@ import '../styles/profileEffects.css';
 
 // Lock screen (blurred glass and message, shown to non-staff while an admin lock is active)
 import '../styles/lockStyles.css';
+
+// Tooltips, site-wide: the look of every title="..." (the dark surface of the site in a small text box)
+import '../styles/tooltipStyles.css';
 
 // Text selection, site-wide: the blue twin of the purple == highlight (loaded last on purpose)
 import '../styles/selectionStyles.css';
@@ -134,6 +138,8 @@ export default function App({ Component, pageProps: { session, ...pageProps } })
       </Head>
       {/* Site-wide text selection: draws the blue pill highlight with the flowing gradient letters */}
       <TextSelection />
+      {/* Site-wide tooltips: every title="..." is shown in the site's own dark text box instead of the browser's bubble */}
+      <SiteTooltip />
       {/* Profile, roles and staff login state of the signed-in user */}
       <AccountProvider>
         {/* The site lock: while an admin lock is active (@lock:site, @lock:page) the page is blurred and blocked for everyone who is not staff */}
