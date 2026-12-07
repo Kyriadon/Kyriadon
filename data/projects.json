@@ -15,18 +15,18 @@
     "title": "Example mod two",
     "description": "A mod that gives you random effects per biome.",
     "tags": ["lightweight", "fun", "fabric"],
-    "aliases": [bmr],
+    "aliases": ["bmr"],
     "href": "https://modrinth.com/mod/biome-roulette",
     "featured": true
   },
   {
-    "id": "example-project",
+    "id": "universe-engine",
     "type": "project",
-    "title": "Example project",
-    "description": "Placeholder project. The future Projects system will feed this list.",
-    "tags": ["example", "project"],
-    "aliases": [],
-    "href": "/projects/example-project",
-    "featured": false
+    "title": "Universe Engine",
+    "description": "A game designed for you and space. Enjoy the beauty of the Universe as a sole humanoid explorer!",
+    "tags": ["space", "exploration", "free"],
+    "aliases": ["ue"],
+    "href": "https://github.com/Kyriadon/Universe-Engine",
+    "featured": true
   }
 ]
