@@ -12,7 +12,7 @@
   {
     "id": "biome-roulette",
     "type": "mod",
-    "title": "Example mod two",
+    "title": "Biome Roulette",
     "description": "A mod that gives you random effects per biome.",
     "tags": ["lightweight", "fun", "fabric"],
     "aliases": ["bmr"],
