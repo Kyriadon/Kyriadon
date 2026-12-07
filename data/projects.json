@@ -15,7 +15,7 @@
     "title": "Example mod two",
     "description": "A mod that gives you random effects per biome.",
     "tags": ["lightweight", "fun", "fabric"],
-    "aliases": [bir],
+    "aliases": [bmr],
     "href": "https://modrinth.com/mod/biome-roulette",
     "featured": true
   },
