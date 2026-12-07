@@ -1,22 +1,22 @@
 [
   {
-    "id": "example-mod-one",
+    "id": "armor-resistance",
     "type": "mod",
-    "title": "Example mod one",
-    "description": "Placeholder entry. Replace with a real mod to test search.",
-    "tags": ["example", "placeholder", "fabric"],
-    "aliases": ["emo"],
-    "href": "/projects/example-mod-one",
+    "title": "Armor Resistance",
+    "description": "A PvP based mod that adds a special attribute to Netherite armor!",
+    "tags": ["pvp", "tweaks", "fabric"],
+    "aliases": ["arr"],
+    "href": "https://modrinth.com/mod/armor-resistance",
     "featured": true
   },
   {
-    "id": "example-mod-two",
+    "id": "biome-roulette",
     "type": "mod",
     "title": "Example mod two",
-    "description": "Another placeholder mod used to demonstrate grouped results.",
-    "tags": ["example", "placeholder", "forge"],
-    "aliases": [],
-    "href": "/projects/example-mod-two",
+    "description": "A mod that gives you random effects per biome.",
+    "tags": ["lightweight", "fun", "fabric"],
+    "aliases": [bir],
+    "href": "https://modrinth.com/mod/biome-roulette",
     "featured": true
   },
   {
