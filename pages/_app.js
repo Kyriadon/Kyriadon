@@ -57,6 +57,9 @@ import '../styles/lockStyles.css';
 // Tooltips, site-wide: the look of every title="..." (the dark surface of the site in a small text box)
 import '../styles/tooltipStyles.css';
 
+// Video player, site-wide: the custom controls of every announcement video
+import '../styles/videoStyles.css';
+
 // Text selection, site-wide: the blue twin of the purple == highlight (loaded last on purpose)
 import '../styles/selectionStyles.css';
 
