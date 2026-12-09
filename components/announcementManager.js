@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconBook, IconCheck, IconCode, IconCopy, IconLock, IconPencil, IconRefresh, IconRows, IconSearch, IconTrash, IconUpload, IconWarning, Modal, logEvent } from './siteShell';
 import { sendJson } from '../lib/accountClient';
 import { announceChange, formatDate, formatWhen, uploadMedia } from '../lib/announcementsClient';
-import { LIMITS, TYPE_META, TYPE_ORDER, excerptOf, findMarkupProblems, guessKind, parseRaw, safeUrl, serializeRaw, stripMarkup } from '../lib/announcementMarkup';
+import { LIMITS, TYPE_META, TYPE_ORDER, excerptOf, findMarkupProblems, guessKind, mediaKindOf, parseRaw, safeUrl, serializeRaw, stripMarkup } from '../lib/announcementMarkup';
 import { announcementColors } from '../lib/siteDesign';
 import { AnnoInline, AnnoMarkup } from './announcementMarkup';
 import { CopyButton } from './guideKit';
@@ -89,6 +89,9 @@ function problemWith(fields) {
   if (fields.image.trim() && !safeUrl(fields.image)) return 'The image link is not valid. Use an https:// link or upload a file.';
   const wrong = fields.resources.find((resource) => !safeUrl(resource.url));
   if (wrong) return `"${(wrong.label || wrong.url || 'A resource').slice(0, 40)}" needs a valid link.`;
+  // A thumbnail has to be a picture uploaded here
+  const wrongThumbnail = fields.resources.find((resource) => (resource.kind || guessKind(resource.url)) === 'video' && typeof resource.thumbnail === 'string' && resource.thumbnail.trim() && mediaKindOf(safeUrl(resource.thumbnail)) !== 'image');
+  if (wrongThumbnail) return `The thumbnail of "${(wrongThumbnail.label || wrongThumbnail.url || 'a video').slice(0, 40)}" has to be a picture you uploaded.`;
   return '';
 }
 
@@ -98,7 +101,9 @@ const cleanResources = (resources) =>
     .filter((resource) => resource.url.trim())
     .map((resource) => {
       const kind = ['image', 'video', 'link'].includes(resource.kind) ? resource.kind : guessKind(resource.url);
-      return { kind, label: resource.label.trim(), url: resource.url.trim(), ...(resource.spoiler ? { spoiler: true } : {}) };
+      // A video keeps the thumbnail staff uploaded for it
+      const thumbnail = kind === 'video' && typeof resource.thumbnail === 'string' && resource.thumbnail.trim() ? { thumbnail: resource.thumbnail.trim() } : {};
+      return { kind, label: resource.label.trim(), url: resource.url.trim(), ...(resource.spoiler ? { spoiler: true } : {}), ...thumbnail };
     });
 
 // ----------------------------------------------------------------------------
@@ -156,6 +161,7 @@ const GUIDE_RAW = [
   [':resource: "Patch notes" | "https://..." | "link"', 'One line per resource. The last part is image, video or link.'],
   ['Everything else you type', 'Is the main announcement, shown when the card is opened. Markdown works.', false],
   [':resource: "Boss fight" | "https://..." | "image" | "spoiler"', 'Add | "spoiler" at the end to cover that resource until someone clicks it. In Advanced mode tick Spoiler on its row.'],
+  [':resource: "Trailer" | "https://..." | "video" | "thumbnail:/api/announcements/media/..."', 'A video can have a thumbnail, the picture it shows before it plays. In Advanced mode tick Thumbnail on the video\'s row and upload the picture. Here, upload the picture first, then paste its link after thumbnail:.'],
 ];
 
 function GuideTable({ rows }) {
@@ -311,6 +317,8 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
   const rawRef = useRef(null);
   const coverInput = useRef(null);
   const mediaInput = useRef(null);
+  const thumbInput = useRef(null);
+  const thumbTarget = useRef(-1);
   const createdAt = useRef(editing.createdAt || Date.now());
   // The draft this editor continues (set after the first "Save as draft")
   const [draftId, setDraftId] = useState(editing.draftId || null);
@@ -373,7 +381,12 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
       date: new Date(createdAt.current).toISOString(),
       favourited: false,
       body: fields.body,
-      resources: fields.resources.filter((resource) => safeUrl(resource.url)).map((resource) => ({ kind: ['image', 'video', 'link'].includes(resource.kind) ? resource.kind : guessKind(resource.url), label: resource.label || resource.url, url: safeUrl(resource.url), ...(resource.spoiler ? { spoiler: true } : {}) })),
+      resources: fields.resources.filter((resource) => safeUrl(resource.url)).map((resource) => {
+        const kind = ['image', 'video', 'link'].includes(resource.kind) ? resource.kind : guessKind(resource.url);
+        // The preview shows the thumbnail too
+        const thumbnail = kind === 'video' && resource.thumbnail && safeUrl(resource.thumbnail) ? { thumbnail: safeUrl(resource.thumbnail) } : {};
+        return { kind, label: resource.label || resource.url, url: safeUrl(resource.url), ...(resource.spoiler ? { spoiler: true } : {}), ...thumbnail };
+      }),
       };
   }, [fields, editing.authorName, viewer.name]);
 
@@ -413,6 +426,33 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
       } else {
         change({ resources: [...fields.resources, { kind: result.kind, label, url: result.url }] });
       }
+    });
+  };
+
+  // The thumbnail of a video: the picture is uploaded and attached to the video row it was started from
+  // (found again by its link if the rows moved while it uploaded)
+  const startThumbnail = (index) => {
+    thumbTarget.current = index;
+    thumbInput.current?.click();
+  };
+
+  const pickThumbnail = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const index = thumbTarget.current;
+    if (!file || index < 0) return;
+    if (!file.type.startsWith('image/')) {
+      setNote({ tone: 'error', text: 'The thumbnail has to be a picture (PNG, JPEG, WebP or GIF).' });
+      return;
+    }
+    const videoUrl = fields.resources[index]?.url;
+    runUpload(file, (result) => {
+      dirtyRef.current = true;
+      setFields((previous) => {
+        const at = previous.resources[index]?.url === videoUrl ? index : previous.resources.findIndex((resource) => resource.url === videoUrl);
+        if (at < 0) return previous;
+        return { ...previous, resources: previous.resources.map((resource, n) => (n === at ? { ...resource, thumbnail: result.url } : resource)) };
+      });
     });
   };
 
@@ -595,6 +635,8 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
         <div className="annoForm">
           <input ref={coverInput} className="acctFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pickCover} tabIndex={-1} aria-hidden="true" />
           <input ref={mediaInput} className="acctFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={pickMedia} tabIndex={-1} aria-hidden="true" />
+          {/* The picture picker for the thumbnail of a video (only pictures) */}
+          <input ref={thumbInput} className="acctFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={pickThumbnail} tabIndex={-1} aria-hidden="true" />
 
           {mode === 'advanced' ? (
             <>
@@ -666,6 +708,8 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
                       const kind = resource.kind || guessKind(resource.url);
                       const checked = safeUrl(resource.url);
                       const state = !resource.url.trim() ? 'empty' : checked ? 'ok' : 'bad';
+                      const thumbOn = typeof resource.thumbnail === 'string';
+                      const thumbUrl = thumbOn ? safeUrl(resource.thumbnail) : '';
                       return (
                         <li key={index} className="annoResourceRow" data-state={state}>
                           <span className="annoResourceKind" data-kind={kind}>{kind}</span>
@@ -688,6 +732,33 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
                             <input type="checkbox" checked={Boolean(resource.spoiler)} onChange={(event) => updateResource(index, { spoiler: event.target.checked })} />
                             Spoiler: hidden until clicked
                           </label>
+                          {/* A video can have a thumbnail: tick the box, then upload the picture */}
+                          {kind === 'video' && (
+                            <>
+                              <label className="fieldOption annoSpoilerToggle annoThumbToggle">
+                                <input type="checkbox" checked={thumbOn} onChange={(event) => updateResource(index, { thumbnail: event.target.checked ? '' : undefined })} />
+                                Thumbnail: a picture shown before the video plays
+                              </label>
+                              {thumbOn && (
+                                <div className="annoThumbRow">
+                                  {thumbUrl ? <img className="annoThumbPreview" src={thumbUrl} alt="" /> : <span className="annoThumbPreview annoThumbEmpty">No thumbnail yet</span>}
+                                  <div className="annoThumbActions">
+                                    <button type="button" className="btn btnSecondary btnCompact" onClick={() => startThumbnail(index)} disabled={Boolean(upload)}>
+                                      <IconUpload size={16} />
+                                      {thumbUrl ? 'Replace thumbnail' : 'Upload thumbnail'}
+                                    </button>
+                                    {thumbUrl && (
+                                      <button type="button" className="btn btnGhost btnCompact" onClick={() => updateResource(index, { thumbnail: '' })}>
+                                        <IconTrash size={16} />
+                                        Remove picture
+                                      </button>
+                                    )}
+                                  </div>
+                                  <span className="helperText annoHelp">PNG, JPEG, WebP or GIF. Without a picture the video shows its first frame.</span>
+                                </div>
+                              )}
+                            </>
+                          )}
                         </li>
                       );
                     })}
