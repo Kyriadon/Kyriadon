@@ -529,8 +529,7 @@
   text-decoration: none;
 }
 
-.annoGalleryItem img,
-.annoGalleryItem video {
+.annoGalleryItem img {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -542,6 +541,12 @@
 
 a.annoGalleryItem:hover img {
   border-color: var(--anno-color, var(--color-azure));
+}
+
+/* A video has the whole row (the player needs room for its controls) and its frame takes the radius of the gallery */
+.annoGalleryItem[data-kind='video'] {
+  grid-column: 1 / -1;
+  --vp-radius: var(--radius-control);
 }
 
 /* Links under the text are bold */
@@ -2547,6 +2552,68 @@ a.annoGalleryItem:hover img {
 /* 8. The Spoiler switch on a resource row in the announcement editor. It takes a row of its own under
    the link hint (the row is a grid), and stays last on phones, where the hint and the tools are
    reordered. */
+
+/* Thumbnail of a video resource (components/announcementManager.js): the tick box comes after the
+   spoiler one, and the row with the picture and its buttons opens below it */
+.annoThumbToggle {
+  order: 4;
+}
+
+.annoThumbRow {
+  grid-column: 1 / -1;
+  order: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  background: var(--color-input);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  animation: annoThumbIn var(--motion-base) var(--video-glide, ease-out) both;
+}
+
+/* The picture of the thumbnail, or a box that says there is none yet */
+.annoThumbPreview {
+  flex: none;
+  display: block;
+  width: 6.5rem;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-subtle);
+}
+
+.annoThumbEmpty {
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  text-align: center;
+}
+
+.annoThumbActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The thumbnail row slides open softly */
+@keyframes annoThumbIn {
+  from {
+    opacity: 0;
+    translate: 0 -0.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .annoThumbRow {
+    animation: none;
+  }
+}
 
 .annoSpoilerToggle {
   grid-column: 1 / -1;
