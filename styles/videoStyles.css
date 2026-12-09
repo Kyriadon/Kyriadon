@@ -1,0 +1,692 @@
+/* ============================================================================
+   videoStyles.css
+   The site's own video player (components/videoPlayer.js). Every colour, blur, radius, size
+   and easing comes from the --video-* tokens (lib/siteDesign.js, videoTokens); the speed menu
+   reuses the site's .segmented control and the bar buttons reuse the .btn classes.
+   Everything slides and fades with the same soft "glide" easing, and nothing moves for people
+   who asked for reduced motion.
+
+   1. The player and the picture
+   2. The thumbnail, the shade, the big play button, the spinner and the error
+   3. The control bar and its buttons
+   4. The progress bar
+   5. Volume, time and speed
+   6. Icon swaps
+   7. Full screen, touch screens and reduced motion
+   ============================================================================ */
+
+/* --------------------------------------------------------------------------
+   1. The player and the picture
+   -------------------------------------------------------------------------- */
+
+/* The player: a dark frame in the shape of the video (the ratio is set by the script once the video
+   is known, 16 by 9 until then). It has a hairline border like every card of the site. A very tall
+   video stops at 75 percent of the screen height and is centred inside the frame. */
+.vp {
+  --vp-played: 0;
+  --vp-loaded: 0;
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(75vh, 42rem);
+  aspect-ratio: var(--vp-ratio, 16 / 9);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--color-text-primary);
+  font-family: var(--font-ui);
+  background: var(--video-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--vp-radius, var(--radius-card));
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: aspect-ratio var(--motion-slow) var(--video-glide);
+}
+
+/* Keyboard focus: the site's focus ring around the whole player */
+.vp:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The video fills the frame without being cut (black bars where the shapes differ) */
+.vpVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+/* The picture takes the clicks; the pointer is a hand over it, and gone while the controls are hidden */
+.vpSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.vp[data-state='playing'][data-controls='hidden'] .vpSurface {
+  cursor: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. The thumbnail, the shade, the big play button, the spinner and the error
+   -------------------------------------------------------------------------- */
+
+/* The thumbnail covers the video until the first play. It then fades out while it grows a little,
+   and is taken out of the way when the fade is done. */
+.vpPoster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-slow) var(--video-glide),
+    scale 700ms var(--video-glide),
+    visibility 0s linear var(--motion-slow);
+}
+
+.vp[data-started='true'] .vpPoster {
+  opacity: 0;
+  scale: 1.04;
+  visibility: hidden;
+}
+
+/* The shade under the bar: it comes with the controls, and stays while the video is stopped */
+.vpShade {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  height: 60%;
+  background: var(--video-shade);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-slow) var(--video-glide);
+}
+
+.vp[data-controls='shown'] .vpShade,
+.vp[data-state='ended'] .vpShade {
+  opacity: 1;
+}
+
+/* The big play button: it pops in when the video is stopped and grows out of sight when it plays.
+   It only shows the state; the picture under it takes the click. */
+.vpBig {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: var(--video-big-size);
+  height: var(--video-big-size);
+  color: var(--color-text-primary);
+  background: var(--video-big-background);
+  border: 1px solid var(--video-big-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(10px) saturate(1.2);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  pointer-events: none;
+  translate: -50% -50%;
+  scale: 1.18;
+  opacity: 0;
+  transition:
+    opacity var(--motion-base) var(--video-glide),
+    scale var(--motion-base) var(--video-glide),
+    background var(--motion-fast) linear;
+}
+
+.vp[data-state='paused'] .vpBig,
+.vp[data-state='ended'] .vpBig {
+  scale: 1;
+  opacity: 1;
+  transition:
+    opacity var(--motion-base) var(--video-glide),
+    scale var(--motion-slow) var(--video-pop),
+    background var(--motion-fast) linear;
+}
+
+/* The play triangle sits a hair to the right so it looks centred; on hover the button is a little lighter */
+.vpBig .vpSwapFirst {
+  padding-left: 0.2rem;
+}
+
+.vp:hover .vpBig {
+  background: color-mix(in srgb, var(--video-big-background) 70%, #ffffff 14%);
+}
+
+/* The big button is hidden by a video that cannot be played */
+.vp[data-error='true'] .vpBig {
+  opacity: 0;
+}
+
+/* The spinner while the video buffers. It waits a moment before it shows, so a quick load never flashes it. */
+.vpSpinner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 2.75rem;
+  height: 2.75rem;
+  box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  pointer-events: none;
+  translate: -50% -50%;
+  opacity: 0;
+  transition: opacity var(--motion-base) linear;
+}
+
+.vp[data-buffering='true'] .vpSpinner {
+  opacity: 1;
+  transition-delay: 400ms;
+  animation: vpSpin 800ms linear infinite;
+}
+
+/* The spinner turns */
+@keyframes vpSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* A video that cannot be played: a quiet panel over the frame */
+.vpError {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-secondary);
+  background: rgba(5, 7, 10, 0.88);
+  animation: vpFade var(--motion-base) var(--video-glide) both;
+}
+
+.vpErrorText {
+  margin: 0;
+  font-size: var(--type-caption-size);
+}
+
+/* The error panel fades in */
+@keyframes vpFade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. The control bar and its buttons
+   -------------------------------------------------------------------------- */
+
+/* The bar: dark glass floating above the bottom edge. It rises and fades in with the controls and
+   sinks away when they hide. */
+.vpBar {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 5;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.25rem 0.5rem 0.25rem;
+  background: var(--video-bar-background);
+  border: 1px solid var(--video-bar-border);
+  border-radius: var(--video-bar-radius);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(var(--video-bar-blur)) saturate(1.3);
+  -webkit-backdrop-filter: blur(var(--video-bar-blur)) saturate(1.3);
+  opacity: 0;
+  translate: 0 0.75rem;
+  scale: 0.985;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-base) var(--video-glide),
+    translate var(--motion-slow) var(--video-glide),
+    scale var(--motion-slow) var(--video-glide);
+}
+
+.vp[data-controls='shown'] .vpBar,
+.vp[data-state='ended'] .vpBar {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  pointer-events: auto;
+}
+
+/* The buttons of the bar are the site's compact ghost buttons, made a touch lighter for the glass */
+.vpBar .vpBtn {
+  color: var(--color-text-primary);
+}
+
+.vpRow {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.vpGrow {
+  flex: 1 1 auto;
+}
+
+/* --------------------------------------------------------------------------
+   4. The progress bar
+   -------------------------------------------------------------------------- */
+
+/* The progress bar is a tall, invisible hit area (easy to grab on a phone) around a thin track */
+.vpProgress {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.5rem;
+  margin: 0 0.25rem;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.vpProgress:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-pill);
+}
+
+/* The track: it grows a little when the pointer is on it or you are dragging */
+.vpTrack {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  background: var(--video-track);
+  border-radius: var(--radius-pill);
+  transition: height var(--motion-fast) var(--video-glide);
+}
+
+.vpProgress:hover .vpTrack,
+.vpProgress:focus-visible .vpTrack,
+.vp[data-scrubbing='true'] .vpTrack {
+  height: 6px;
+}
+
+/* The loaded part and the played part (the played gradient is fixed to the whole track and only
+   shown up to the position, so its colours do not stretch while it grows) */
+.vpLoaded,
+.vpPlayed {
+  position: absolute;
+  inset: 0;
+}
+
+.vpLoaded {
+  background: var(--video-loaded);
+  clip-path: inset(0 calc(100% - var(--vp-loaded) * 100%) 0 0);
+  transition: clip-path var(--motion-slow) linear;
+}
+
+.vpPlayed {
+  background: var(--video-played);
+  clip-path: inset(0 calc(100% - var(--vp-played) * 100%) 0 0);
+}
+
+/* The handle: it grows out of the track where the video is, on hover, focus and drag */
+.vpThumb {
+  position: absolute;
+  left: calc(var(--vp-played) * 100%);
+  top: 50%;
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--video-thumb);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  translate: -50% -50%;
+  scale: 0;
+  transition: scale var(--motion-fast) var(--video-pop);
+}
+
+.vpProgress:hover .vpThumb,
+.vpProgress:focus-visible .vpThumb,
+.vp[data-scrubbing='true'] .vpThumb {
+  scale: 1;
+}
+
+/* The time under the pointer: the site's own tooltip look, above the track */
+.vpTip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.25rem);
+  padding: 0.25rem 0.5rem;
+  color: var(--tooltip-text, #f4f7fb);
+  font-size: var(--type-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: var(--tooltip-background, rgba(11, 15, 22, 0.97));
+  border: 1px solid var(--tooltip-border, rgba(255, 255, 255, 0.14));
+  border-radius: var(--radius-subtle);
+  pointer-events: none;
+  translate: -50% 0.25rem;
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast) var(--video-glide),
+    translate var(--motion-fast) var(--video-glide);
+}
+
+.vpProgress:hover .vpTip,
+.vp[data-scrubbing='true'] .vpTip {
+  translate: -50% 0;
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   5. Volume, time and speed
+   -------------------------------------------------------------------------- */
+
+/* Volume: the slider is closed until the pointer is over the group or it has the focus, then it
+   slides open next to the speaker */
+.vpVolume {
+  display: flex;
+  align-items: center;
+}
+
+.vpVolumeSlider {
+  --vp-vol: 1;
+  width: 0;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  transition:
+    width var(--motion-slow) var(--video-glide),
+    opacity var(--motion-base) var(--video-glide),
+    margin var(--motion-slow) var(--video-glide);
+}
+
+.vpVolume:hover .vpVolumeSlider,
+.vpVolume:focus-within .vpVolumeSlider {
+  width: 4.5rem;
+  margin: 0 0.5rem 0 0.125rem;
+  opacity: 1;
+}
+
+/* The slider's track and handle (the track is filled up to the volume) */
+.vpVolumeSlider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(to right, #ffffff 0 calc(var(--vp-vol) * 100%), var(--video-track) calc(var(--vp-vol) * 100%) 100%);
+  border-radius: var(--radius-pill);
+}
+
+.vpVolumeSlider::-webkit-slider-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-top: -4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--video-thumb);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.vpVolumeSlider::-moz-range-track {
+  height: 4px;
+  background: linear-gradient(to right, #ffffff 0 calc(var(--vp-vol) * 100%), var(--video-track) calc(var(--vp-vol) * 100%) 100%);
+  border-radius: var(--radius-pill);
+}
+
+.vpVolumeSlider::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--video-thumb);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.vpVolumeSlider:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-pill);
+}
+
+/* The speaker icon: the sound waves and the cross fade in and out with the level */
+.vpVol {
+  display: grid;
+  place-items: center;
+}
+
+.vpWave,
+.vpCross {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: left center;
+  scale: 0.6;
+  transition:
+    opacity var(--motion-base) var(--video-glide),
+    scale var(--motion-base) var(--video-glide);
+}
+
+.vpVol[data-level='low'] .vpWave[data-wave='1'],
+.vpVol[data-level='high'] .vpWave,
+.vpVol[data-level='muted'] .vpCross {
+  opacity: 1;
+  scale: 1;
+}
+
+/* The time: small, steady digits that do not jiggle as they change */
+.vpTime {
+  margin: 0 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Speed: the button shows the speed, and the speeds open above it in the site's segmented control */
+.vpSpeed {
+  position: relative;
+}
+
+.vpSpeedButton {
+  min-width: 2.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vpMenu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 7;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 0.5rem;
+  scale: 0.94;
+  transform-origin: 100% 100%;
+  background: var(--video-bar-background);
+  backdrop-filter: blur(var(--video-bar-blur)) saturate(1.3);
+  -webkit-backdrop-filter: blur(var(--video-bar-blur)) saturate(1.3);
+  transition:
+    opacity var(--motion-fast) var(--video-glide),
+    translate var(--motion-base) var(--video-glide),
+    scale var(--motion-base) var(--video-glide),
+    visibility 0s linear var(--motion-base);
+}
+
+.vpMenu[data-open='true'] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition-delay: 0s;
+}
+
+/* A small screen: the speeds are tighter so the row never leaves the frame */
+.vpMenu .segment {
+  min-width: 2.5rem;
+  padding-inline: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   6. Icon swaps
+   Two icons in one place: the first turns and fades out while the second turns and fades in
+   -------------------------------------------------------------------------- */
+.vpSwap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.vpBig .vpSwap {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+.vpSwapFirst,
+.vpSwapSecond {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity var(--motion-base) var(--video-glide),
+    scale var(--motion-base) var(--video-glide),
+    rotate var(--motion-slow) var(--video-glide);
+}
+
+.vpSwapFirst {
+  opacity: 1;
+  scale: 1;
+  rotate: 0deg;
+}
+
+.vpSwapSecond {
+  opacity: 0;
+  scale: 0.5;
+  rotate: 60deg;
+}
+
+.vpSwap[data-second='true'] .vpSwapFirst {
+  opacity: 0;
+  scale: 0.5;
+  rotate: -60deg;
+}
+
+.vpSwap[data-second='true'] .vpSwapSecond {
+  opacity: 1;
+  scale: 1;
+  rotate: 0deg;
+}
+
+/* --------------------------------------------------------------------------
+   7. Full screen, touch screens and reduced motion
+   -------------------------------------------------------------------------- */
+
+/* Full screen: the player fills the screen, square and borderless, and the bar is a little roomier */
+.vp[data-fullscreen='true'] {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.vp[data-fullscreen='true'] .vpBar {
+  left: 50%;
+  right: auto;
+  bottom: var(--space-4);
+  width: min(56rem, calc(100% - 2rem));
+  translate: -50% 0.75rem;
+  padding: 0.375rem 0.75rem;
+}
+
+.vp[data-fullscreen='true'][data-controls='shown'] .vpBar,
+.vp[data-fullscreen='true'][data-state='ended'] .vpBar {
+  translate: -50% 0;
+}
+
+/* Touch screens: there is no hover, so the volume slider stays closed (the speaker button mutes),
+   and the buttons keep a comfortable tap size */
+@media (hover: none) {
+  .vpVolume:hover .vpVolumeSlider,
+  .vpVolume:focus-within .vpVolumeSlider {
+    width: 0;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .vpBar .vpBtn {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+}
+
+/* Narrow screens: the time gets a little less room */
+@media (max-width: 420px) {
+  .vpTime {
+    margin: 0 0.25rem;
+  }
+}
+
+/* Reduced motion: nothing slides, grows or turns; things just change */
+@media (prefers-reduced-motion: reduce) {
+  .vp,
+  .vpPoster,
+  .vpShade,
+  .vpBig,
+  .vpBar,
+  .vpTrack,
+  .vpLoaded,
+  .vpThumb,
+  .vpTip,
+  .vpVolumeSlider,
+  .vpWave,
+  .vpCross,
+  .vpMenu,
+  .vpSwapFirst,
+  .vpSwapSecond {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .vpError {
+    animation: none;
+  }
+}
+
+/* Forced colours: the system colours are used, and the edges stay visible */
+@media (forced-colors: active) {
+  .vp,
+  .vpBar,
+  .vpBig,
+  .vpMenu {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+
+  .vpPlayed {
+    background: Highlight;
+  }
+}
