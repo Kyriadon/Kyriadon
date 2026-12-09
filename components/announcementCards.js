@@ -16,6 +16,7 @@ import { fetchAnnouncement, formatDate, formatWhen, sendView, timeLeft } from '.
 import { IconCheck, IconChevron, IconCopy, IconMegaphone, IconSparkle, IconWarning, Modal } from './siteShell';
 import { AnnoInline, AnnoMarkup } from './announcementMarkup';
 import { Spoiler } from './spoiler';
+import VideoPlayer from './videoPlayer';
 
 // ----------------------------------------------------------------------------
 // Icons (stroke style, the same as the rest of the site)
@@ -215,7 +216,8 @@ function GalleryItem({ resource }) {
   }
   return (
     <figure className="annoGalleryItem" data-kind="video">
-      <video src={resource.url} controls preload="metadata" playsInline aria-label={resource.label} />
+      {/* The site's own player, with the thumbnail staff uploaded (if any) */}
+      <VideoPlayer key={resource.url} src={resource.url} poster={resource.thumbnail || ''} label={resource.label} />
       <figcaption>{resource.label}</figcaption>
     </figure>
   );
