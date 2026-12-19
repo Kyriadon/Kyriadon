@@ -4,23 +4,32 @@
 // announcements pages (the gallery of an announcement, a video inside its text, and the lock
 // screen message), so all of them look and behave the same, in the style of the site.
 //
-// What it has:
+// A video has two forms:
+//   - the normal form, in the page: the thumbnail (or the first picture) with the big play button.
+//     It cannot be played there: a click, a tap, Enter or Space opens the viewer.
+//   - the viewer: the video fills the whole screen. It is a layer above the page that covers every
+//     edge (so it is the same on a phone, a tablet and a computer), and the browser's own full
+//     screen is asked for as well wherever the browser has one. The video starts playing at once.
+//     The X at the top right (or Escape) closes the viewer and brings back the normal form.
+//
+// What the viewer has:
 //   - an optional thumbnail (poster) that fades away when the video starts
 //   - a big play button, a spinner while the video buffers, and a replay state at the end
-//   - a glass control bar: play and pause, volume (the slider opens on hover), the time, the
-//     playback speed and full screen, with a progress bar you can click and drag (it shows the
-//     time under the pointer and how much is loaded)
-//   - controls that fade away while the video plays and come back when you move or tap
-//   - the keyboard: Space or K, arrows, J and L, M, F, the number keys, Home and End
+//   - a glass control bar: play and pause, volume (the slider opens on hover), the time and the
+//     playback speed, with a progress bar you can click and drag (it shows the time under the
+//     pointer and how much is loaded)
+//   - controls (and the X) that fade away while the video plays and come back when you move or tap
+//   - the keyboard: Space or K, arrows, J and L, M, the number keys, Home and End, Escape closes
 //   - one video at a time: starting a video pauses the one that was playing
 //   - the volume is remembered between videos
 //
 // The look is the --video-* tokens (lib/siteDesign.js, videoTokens) drawn by styles/videoStyles.css;
 // the keyboard steps, the hide delay and the speeds are behavior.video in the same file.
 // Props: src (the video), poster (the thumbnail, optional), label (its name, for screen readers),
-// className (added to the root, e.g. "annoVideo").
+// className (added to the normal form, e.g. "annoVideo").
 // ============================================================================
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { behavior } from '../lib/siteDesign';
 
 // ----------------------------------------------------------------------------
@@ -33,6 +42,9 @@ const VOLUME_KEY = 'kyriadon:videoVolume';
 
 // Only one video plays at a time: the pause function of the video that is playing now
 let pauseActive = null;
+
+// What the Tab key can reach inside the viewer (the speed menu's items only while it is open)
+const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), [tabindex="0"]';
 
 // ----------------------------------------------------------------------------
 // Icons: the same 24 grid and 1.75 stroke as the rest of the site's icons
@@ -91,19 +103,11 @@ function IconVolume({ size = 20 }) {
   );
 }
 
-// Full screen: corners pointing out (enter) and corners pointing in (exit)
-function IconEnterFull({ size = 20 }) {
+// Close: the X of the site's windows
+function IconClose({ size = 20 }) {
   return (
     <svg {...iconBase(size)}>
-      <path d="M4 9V5.8A1.8 1.8 0 0 1 5.8 4H9M15 4h3.2A1.8 1.8 0 0 1 20 5.8V9M20 15v3.2a1.8 1.8 0 0 1-1.8 1.8H15M9 20H5.8A1.8 1.8 0 0 1 4 18.2V15" />
-    </svg>
-  );
-}
-
-function IconExitFull({ size = 20 }) {
-  return (
-    <svg {...iconBase(size)}>
-      <path d="M9 4v3.2A1.8 1.8 0 0 1 7.2 9H4M20 9h-3.2A1.8 1.8 0 0 1 15 7.2V4M15 20v-3.2a1.8 1.8 0 0 1 1.8-1.8H20M4 15h3.2A1.8 1.8 0 0 1 9 16.8V20" />
+      <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   );
 }
@@ -147,9 +151,10 @@ function clock(seconds) {
 const rateLabel = (rate) => `${rate}×`;
 
 // ----------------------------------------------------------------------------
-// The player
+// The viewer: the whole player, full screen. It exists only while it is open (it is drawn on the
+// body of the page, above everything, by VideoPlayer at the end of this file).
 // ----------------------------------------------------------------------------
-export default function VideoPlayer({ src, poster = '', label = 'Video', className = '' }) {
+function VideoViewer({ src, poster = '', label = 'Video', onClose }) {
   // The elements the code talks to directly
   const rootRef = useRef(null);
   const videoRef = useRef(null);
@@ -171,10 +176,7 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [canFullscreen, setCanFullscreen] = useState(false);
   const [shown, setShown] = useState(true);
-  const [ratio, setRatio] = useState('');
 
   // What only the code needs to know (these never re-render the player)
   const hideTimer = useRef(0);
@@ -184,6 +186,9 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
   const menuOpenRef = useRef(false);
   const pointerKind = useRef('mouse');
   const pauseSelf = useRef(() => {});
+  const closeRef = useRef(onClose);
+  const openedAt = useRef(0);
+  closeRef.current = onClose;
 
   // --------------------------------------------------------------------------
   // The progress bar is drawn with two CSS variables on the root, updated without re-rendering
@@ -290,21 +295,6 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
     if (videoRef.current) videoRef.current.playbackRate = next;
   }, []);
 
-  const toggleFullscreen = useCallback(() => {
-    const root = rootRef.current;
-    const video = videoRef.current;
-    if (!root || !video) return;
-    const open = document.fullscreenElement || document.webkitFullscreenElement;
-    if (open) {
-      const leave = document.exitFullscreen || document.webkitExitFullscreen;
-      if (leave) Promise.resolve(leave.call(document)).catch(() => {});
-      return;
-    }
-    if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
-    else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
-  }, []);
-
   // A video that failed gets another try
   const retry = useCallback(() => {
     setFailed(false);
@@ -313,12 +303,15 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
   }, []);
 
   // --------------------------------------------------------------------------
-  // Setup: the remembered volume, whether full screen exists, and the full screen changes
+  // Setup, the moment the viewer opens (before its first picture is drawn): the remembered volume,
+  // the page behind locked, the browser's own full screen where it has one, and the video started.
+  // It all runs inside the click that opened the viewer, which is what lets the browser allow it.
   // --------------------------------------------------------------------------
-  useEffect(() => {
+  useLayoutEffect(() => {
     const video = videoRef.current;
     const root = rootRef.current;
     if (!video || !root) return undefined;
+    openedAt.current = Date.now();
 
     // The volume from the last video
     try {
@@ -333,25 +326,66 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
     setVolume(video.volume);
     setMuted(video.muted);
 
-    // Full screen: the player itself where the browser allows it, otherwise the video (iPhone)
-    setCanFullscreen(Boolean(root.requestFullscreen || root.webkitRequestFullscreen || video.webkitEnterFullscreen));
+    // The page behind does not scroll (the same lock as the site's windows)
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
+    // The viewer has the focus, so the keyboard works at once
+    root.focus({ preventScroll: true });
+
+    // The browser's own full screen as well, where it has one (computers, Android, iPad): it takes away
+    // the browser's bars. Where it has none (iPhone) or says no, the layer alone already fills the
+    // window. When the person leaves that full screen (Escape, a swipe, the back button), the viewer
+    // closes with it.
+    let native = false;
     const onFullscreen = () => {
       const open = document.fullscreenElement || document.webkitFullscreenElement;
-      setFullscreen(Boolean(open && open === root));
+      if (open === root) {
+        native = true;
+      } else if (native) {
+        native = false;
+        closeRef.current();
+      }
     };
     document.addEventListener('fullscreenchange', onFullscreen);
     document.addEventListener('webkitfullscreenchange', onFullscreen);
+    const enter = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (enter) {
+      try {
+        const asked = enter.call(root);
+        if (asked && typeof asked.catch === 'function') asked.catch(() => {});
+      } catch {
+        // The layer alone is full enough
+      }
+    }
 
     // This video can be paused by the next one that starts
     const pauseThis = () => video.pause();
     pauseSelf.current = pauseThis;
+
+    // It plays at once: the click that opened the viewer was the press on play. If the browser says
+    // no, the big play button waits for the next tap.
+    const attempt = video.play();
+    if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
 
     return () => {
       document.removeEventListener('fullscreenchange', onFullscreen);
       document.removeEventListener('webkitfullscreenchange', onFullscreen);
       window.clearTimeout(hideTimer.current);
       if (pauseActive === pauseThis) pauseActive = null;
+      video.pause();
+      document.body.style.overflow = previousOverflow;
+      const open = document.fullscreenElement || document.webkitFullscreenElement;
+      if (open === root) {
+        const leave = document.exitFullscreen || document.webkitExitFullscreen;
+        if (leave) {
+          try {
+            Promise.resolve(leave.call(document)).catch(() => {});
+          } catch {
+            // The browser leaves full screen by itself when the viewer is taken away
+          }
+        }
+      }
     };
   }, []);
 
@@ -395,12 +429,32 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
   }, [menuOpen, scheduleHide]);
 
   // --------------------------------------------------------------------------
+  // Escape: it closes the speed menu first, then the viewer. It is caught before anything else on the
+  // page can use it. (In the browser's own full screen the browser takes Escape itself, and the
+  // viewer then closes with it: see the setup above.)
+  // --------------------------------------------------------------------------
+  useEffect(() => {
+    const onEscape = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (menuOpenRef.current) {
+        setMenuOpen(false);
+        speedRef.current?.querySelector('button')?.focus({ preventScroll: true });
+        return;
+      }
+      closeRef.current();
+    };
+    document.addEventListener('keydown', onEscape, true);
+    return () => document.removeEventListener('keydown', onEscape, true);
+  }, []);
+
+  // --------------------------------------------------------------------------
   // What the video tells us
   // --------------------------------------------------------------------------
   const onLoadedMetadata = (event) => {
     const video = event.currentTarget;
     setDuration(Number.isFinite(video.duration) ? video.duration : 0);
-    if (video.videoWidth && video.videoHeight) setRatio(`${video.videoWidth} / ${video.videoHeight}`);
     setBuffering(false);
     syncLoaded();
   };
@@ -462,11 +516,13 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
 
   // --------------------------------------------------------------------------
   // The picture: a click plays and pauses with a mouse; on a touch screen a tap plays a paused
-  // video and otherwise shows or hides the controls. A double click goes full screen.
+  // video and otherwise shows or hides the controls.
   // --------------------------------------------------------------------------
   const onSurfaceClick = () => {
     const video = videoRef.current;
     if (!video || failed) return;
+    // The second click of a double click on the thumbnail lands here: it must not stop the video it just started
+    if (Date.now() - openedAt.current < 400) return;
     if (pointerKind.current === 'touch') {
       if (video.paused) play();
       else if (shown) {
@@ -477,10 +533,6 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
       toggle();
     }
     rootRef.current?.focus({ preventScroll: true });
-  };
-
-  const onSurfaceDoubleClick = () => {
-    if (pointerKind.current !== 'touch' && canFullscreen && !failed) toggleFullscreen();
   };
 
   // --------------------------------------------------------------------------
@@ -537,10 +589,37 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
   };
 
   // --------------------------------------------------------------------------
-  // The keyboard (only while the focus is inside the player)
+  // The keyboard (only while the focus is inside the viewer)
   // --------------------------------------------------------------------------
+
+  // The Tab key goes round inside the viewer, because the viewer covers the page
+  const trapTab = (event) => {
+    const root = rootRef.current;
+    if (!root) return;
+    const items = Array.from(root.querySelectorAll(FOCUSABLE));
+    if (!items.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    const outside = active === root || !root.contains(active);
+    if (event.shiftKey && (active === first || outside)) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && (active === last || outside)) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    }
+  };
+
   const onKeyDown = (event) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Tab') {
+      trapTab(event);
+      return;
+    }
     const target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest('.vpMenu')) return;
     const onInput = target.tagName === 'INPUT';
@@ -573,9 +652,6 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
       changeVolume(-volumeStep);
     } else if (key === 'm' || key === 'M') {
       toggleMute();
-    } else if (key === 'f' || key === 'F') {
-      if (!canFullscreen) return;
-      toggleFullscreen();
     } else if (key === 'Home') {
       if (onInput) return;
       seekTo(0);
@@ -593,7 +669,7 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
     reveal();
   };
 
-  // The keys of the speed menu: left and right move, Escape closes and gives the focus back
+  // The keys of the speed menu: left and right move (Escape is caught by the viewer, which closes the menu first)
   const onMenuKeyDown = (event) => {
     const items = Array.from(menuRef.current?.querySelectorAll('[role="menuitemradio"]') || []);
     const index = items.indexOf(document.activeElement);
@@ -602,15 +678,7 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
     else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + items.length) % items.length;
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = items.length - 1;
-    else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      setMenuOpen(false);
-      speedRef.current?.querySelector('button')?.focus({ preventScroll: true });
-      return;
-    } else {
-      return;
-    }
+    else return;
     event.preventDefault();
     event.stopPropagation();
     items[next]?.focus({ preventScroll: true });
@@ -651,22 +719,20 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
   const volumeLevel = muted || volume === 0 ? 'muted' : volume < 0.5 ? 'low' : 'high';
   const progressMax = Math.max(0, Math.floor(duration));
   const playLabel = ended ? 'Replay' : playing ? 'Pause' : 'Play';
-  const rootStyle = ratio ? { '--vp-ratio': ratio } : undefined;
 
   return (
     <div
       ref={rootRef}
-      className={`vp ${className}`.trim()}
-      style={rootStyle}
-      role="group"
+      className="vp vpViewer"
+      role="dialog"
+      aria-modal="true"
       aria-label={`${label}, video player`}
-      tabIndex={0}
+      tabIndex={-1}
       data-state={state}
       data-started={started ? 'true' : 'false'}
       data-controls={shown ? 'shown' : 'hidden'}
       data-buffering={buffering && !failed ? 'true' : 'false'}
       data-error={failed ? 'true' : 'false'}
-      data-fullscreen={fullscreen ? 'true' : 'false'}
       data-menu={menuOpen ? 'true' : 'false'}
       onKeyDown={onKeyDown}
       onPointerDown={onPointerDownRoot}
@@ -702,7 +768,7 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
       {showPoster && <img className="vpPoster" src={poster} alt="" draggable={false} onError={() => setPosterFailed(true)} />}
 
       {/* The picture takes the clicks and taps (it is not a tab stop: the bar has the real buttons) */}
-      <div className="vpSurface" onClick={onSurfaceClick} onDoubleClick={onSurfaceDoubleClick} aria-hidden="true" />
+      <div className="vpSurface" onClick={onSurfaceClick} aria-hidden="true" />
 
       {/* The shade that keeps the bar readable, the big play button and the spinner */}
       <div className="vpShade" aria-hidden="true" />
@@ -817,21 +883,107 @@ export default function VideoPlayer({ src, poster = '', label = 'Video', classNa
               ))}
             </div>
           </div>
-
-          {/* Full screen */}
-          {canFullscreen && (
-            <button
-              type="button"
-              className="btn btnGhost btnIcon btnCompact vpBtn"
-              onClick={toggleFullscreen}
-              aria-label={fullscreen ? 'Exit full screen' : 'Full screen'}
-              title={fullscreen ? 'Exit full screen (f)' : 'Full screen (f)'}
-            >
-              <IconSwap first={<IconEnterFull />} second={<IconExitFull />} showSecond={fullscreen} />
-            </button>
-          )}
         </div>
       </div>
+
+      {/* The X: closes the viewer and brings back the normal form of the video. It comes and goes with the controls. */}
+      <button
+        type="button"
+        className="btn btnGhost btnIcon btnCompact vpClose"
+        onClick={() => closeRef.current()}
+        onPointerEnter={() => { overBar.current = true; }}
+        onPointerLeave={() => { overBar.current = false; scheduleHide(hideControlsMs); }}
+        aria-label="Close video"
+        title="Close (Esc)"
+      >
+        <IconClose />
+      </button>
     </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// The video as the page shows it: the normal form. The thumbnail (or the first picture) with the big
+// play button, and nothing else. It cannot be played here: a click, a tap, Enter or Space opens the
+// viewer, which fills the screen and starts the video.
+// ----------------------------------------------------------------------------
+export default function VideoPlayer({ src, poster = '', label = 'Video', className = '' }) {
+  const triggerRef = useRef(null);
+  const wasOpen = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [ratio, setRatio] = useState('');
+  const [posterFailed, setPosterFailed] = useState(false);
+
+  // Opening happens inside the click (flushSync), so the browser still counts the video start and
+  // the full screen as the person's own action
+  const openViewer = () => {
+    flushSync(() => setOpen(true));
+  };
+  const closeViewer = useCallback(() => setOpen(false), []);
+
+  // When the viewer closes, the focus goes back to the video in the page
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+    } else if (wasOpen.current) {
+      wasOpen.current = false;
+      triggerRef.current?.focus({ preventScroll: true });
+    }
+  }, [open]);
+
+  const onKeyDown = (event) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      openViewer();
+    }
+  };
+
+  // The first picture of the video is asked for, so a video without a thumbnail still shows something
+  const previewSrc = src && !String(src).includes('#') ? `${src}#t=0.001` : src;
+  const showPoster = Boolean(poster) && !posterFailed;
+
+  return (
+    <>
+      <div
+        ref={triggerRef}
+        className={`vp vpInline ${className}`.trim()}
+        style={ratio ? { '--vp-ratio': ratio } : undefined}
+        role="button"
+        tabIndex={0}
+        aria-label={`Play ${label}, full screen`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-state="paused"
+        data-started="false"
+        data-controls="hidden"
+        onClick={openViewer}
+        onKeyDown={onKeyDown}
+      >
+        {/* Only the picture of the video: it never plays here */}
+        <video
+          className="vpVideo"
+          src={previewSrc}
+          preload="metadata"
+          muted
+          playsInline
+          tabIndex={-1}
+          aria-hidden="true"
+          disablePictureInPicture
+          disableRemotePlayback
+          onLoadedMetadata={(event) => {
+            const video = event.currentTarget;
+            if (video.videoWidth && video.videoHeight) setRatio(`${video.videoWidth} / ${video.videoHeight}`);
+          }}
+        />
+        {showPoster && <img className="vpPoster" src={poster} alt="" draggable={false} onError={() => setPosterFailed(true)} />}
+        <div className="vpBig" aria-hidden="true">
+          <IconSwap first={<IconPlay size={30} />} second={<IconReplay size={30} />} showSecond={false} />
+        </div>
+      </div>
+
+      {/* The viewer is drawn on the body of the page, so nothing around the video can cut it off or move it */}
+      {open && createPortal(<VideoViewer src={src} poster={poster} label={label} onClose={closeViewer} />, document.body)}
+    </>
   );
 }
