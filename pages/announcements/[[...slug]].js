@@ -18,6 +18,7 @@ import { IconSearch, IconClose, IconPencil, SiteShell, logEvent } from '../../co
 import { AnnouncementCard, AnnouncementContent, AnnouncementMeta, CopyLinkButton, DeletedNote, FavouriteButton, IconBack, IconFavourite, TYPE_ICON, TypeBadge } from '../../components/announcementCards';
 import { AnnoInline } from '../../components/announcementMarkup';
 import { TYPE_META, TYPE_ORDER, stripMarkup } from '../../lib/announcementMarkup';
+import { markSeen } from '../../components/newBadge';
 import { fetchAnnouncement, formatDate, formatWhen, requestFavourite, sendView, useAnnouncementFeed } from '../../lib/announcementsClient';
 
 // The editor, loaded only when a draft is opened
@@ -296,6 +297,7 @@ function AnnouncementDetail({ slug }) {
       else if (!result.item) setState({ status: 'missing', item: null, viewer: result.viewer || { signedIn: false } });
       else {
         setState({ status: 'ready', item: result.item, viewer: result.viewer || { signedIn: false } });
+        markSeen(result.item.id);
         if (!result.item.deleted) sendView(result.item.id);
         logEvent({ code: 'ANNOUNCEMENT_OPENED', reason: `Opened the announcement page "${stripMarkup(result.item.title).slice(0, 60)}"` });
       }
