@@ -16,6 +16,7 @@ import { fetchAnnouncement, formatDate, formatWhen, sendView, timeLeft } from '.
 import { IconCheck, IconChevron, IconCopy, IconMegaphone, IconSparkle, IconWarning, Modal } from './siteShell';
 import { AnnoInline, AnnoMarkup } from './announcementMarkup';
 import { Spoiler } from './spoiler';
+import { UnseenBadge, seenHandlers } from './newBadge';
 import VideoPlayer from './videoPlayer';
 
 // ----------------------------------------------------------------------------
@@ -333,7 +334,7 @@ export function AnnouncementCard({ item, index = 0, expanded, onToggle, detail, 
   const bodyId = `annoBody-${item.id}`;
 
   return (
-    <article className="annoCard" data-type={item.type} data-expanded={expanded} data-deleted={item.deleted ? 'true' : undefined} style={{ '--i': index }}>
+    <article className="annoCard" data-type={item.type} data-expanded={expanded} data-deleted={item.deleted ? 'true' : undefined} style={{ '--i': index }} {...seenHandlers(item.id)}>
       <div className="annoCardHead">
         {item.image && !expanded && (
           <span className="annoThumb" aria-hidden="true">
@@ -342,7 +343,9 @@ export function AnnouncementCard({ item, index = 0, expanded, onToggle, detail, 
         )}
         <div className="annoCardText">
           <div className="annoCardTop">
-            <TypeBadge type={item.type} />
+            <UnseenBadge id={item.id}>
+              <TypeBadge type={item.type} />
+            </UnseenBadge>
             <time className="newsDate" dateTime={item.date}>{formatDate(item.createdAt)}</time>
             {item.deleted && <span className="badge" data-tone="warning">Deleted, {timeLeft(item.expiresAt)} left</span>}
             <div className="annoCardActions">
