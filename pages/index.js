@@ -20,6 +20,7 @@ import {
 } from '../components/siteShell';
 import { AnnouncementModal, IconFavourite } from '../components/announcementCards';
 import { AnnoInline } from '../components/announcementMarkup';
+import { UnseenBadge, seenHandlers } from '../components/newBadge';
 import { useAnnouncementFeed } from '../lib/announcementsClient';
 
 // ----------------------------------------------------------------------------
@@ -202,12 +203,14 @@ function AnnouncementsPanel() {
           {items.map((item, index) => {
             const meta = categoryMeta[item.category] || categoryMeta.community;
             return (
-              <article className="newsItem" key={item.id} style={{ '--i': index }}>
+              <article className="newsItem" key={item.id} style={{ '--i': index }} {...seenHandlers(item.id)}>
                 <button type="button" className="newsOpen" onClick={() => setOpenId(item.id)} aria-haspopup="dialog">
                   <span className="newsTop">
-                    <span className="badge" data-tone={meta.tone}>
-                      {meta.label}
-                    </span>
+                    <UnseenBadge id={item.id}>
+                      <span className="badge" data-tone={meta.tone}>
+                        {meta.label}
+                      </span>
+                    </UnseenBadge>
                     <time className="newsDate" dateTime={item.date}>
                       {formatDate(item.date)}
                     </time>
