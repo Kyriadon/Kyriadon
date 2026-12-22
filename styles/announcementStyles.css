@@ -2644,18 +2644,20 @@ a.annoGalleryItem:hover img {
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-family: var(--type-meta-family);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  /* one red, glossy top sheen, no outline */
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1) 49%, transparent 50%), #ff3b52;
+  background: #ef3b4c;
   border: 0;
   border-radius: 0.3rem;
-  box-shadow: 0 3px 8px -3px rgba(255, 59, 82, 0.75);
   transition: opacity 0.22s ease, transform 0.26s var(--new-ease);
   will-change: opacity, transform;
+}
+
+.annoNew strong {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 .annoNewType {
