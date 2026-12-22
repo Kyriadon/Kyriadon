@@ -57,15 +57,6 @@ function subscribe(notify) {
   };
 }
 
-function IconGraduation() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2.5 9 12 4.5 21.5 9 12 13.5 2.5 9Z" fill="currentColor" />
-      <path d="M6.5 11.5v4.2c1.4 1.4 3.3 2.1 5.5 2.1s4.1-.7 5.5-2.1v-4.2M21.5 9v5.5" />
-    </svg>
-  );
-}
-
 // Wraps a type pill (children)
 export function UnseenBadge({ id, children }) {
   const unseen = useSyncExternalStore(subscribe, () => id !== 'preview' && !read().has(id), () => false);
@@ -89,8 +80,7 @@ export function UnseenBadge({ id, children }) {
   return (
     <span className="annoNewSlot" data-seen={!unseen} style={size || undefined}>
       <span className="annoNew" aria-hidden={!unseen}>
-        <IconGraduation />
-        <strong>New</strong>
+        New
       </span>
       <span className="annoNewType" ref={pill}>{children}</span>
     </span>
