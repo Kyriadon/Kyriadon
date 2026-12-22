@@ -80,7 +80,7 @@ export function UnseenBadge({ id, children }) {
   return (
     <span className="annoNewSlot" data-seen={!unseen} style={size || undefined}>
       <span className="annoNew" aria-hidden={!unseen}>
-        New
+        <strong>New</strong>
       </span>
       <span className="annoNewType" ref={pill}>{children}</span>
     </span>
