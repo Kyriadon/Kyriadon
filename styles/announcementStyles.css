@@ -2632,41 +2632,30 @@ a.annoGalleryItem:hover img {
   position: relative;
   display: inline-block;
   flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.5rem;
+  height: 1.4rem;
   transition: width 0.26s var(--new-ease), height 0.26s var(--new-ease);
 }
 
 .annoNew {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
   color: #fff;
   font-family: var(--type-meta-family);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
   line-height: 1;
-  text-shadow: 0 1px 1px rgba(120, 0, 24, 0.45);
-  /* top shine, two marble veins, then the light crimson body */
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1) 46%, transparent 47%),
-    linear-gradient(118deg, transparent 56%, rgba(255, 255, 255, 0.3) 62%, transparent 69%),
-    radial-gradient(90% 45% at 12% 82%, rgba(255, 255, 255, 0.3), transparent 70%),
-    linear-gradient(150deg, #ff7480, #f23a52 55%, #ff5a6b);
-  border: 1px solid #ff96a0;
-  border-radius: 0.6rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(130, 0, 28, 0.3), 0 4px 12px -4px rgba(255, 64, 88, 0.65);
+  /* one red, glossy top sheen, no outline */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1) 49%, transparent 50%), #ff3b52;
+  border: 0;
+  border-radius: 0.3rem;
+  box-shadow: 0 3px 8px -3px rgba(255, 59, 82, 0.75);
   transition: opacity 0.22s ease, transform 0.26s var(--new-ease);
   will-change: opacity, transform;
-}
-
-.annoNew strong {
-  font-size: 0.625rem;
-  font-weight: 800;
 }
 
 .annoNewType {
