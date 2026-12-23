@@ -2,10 +2,10 @@
 // newBadge.js
 // The "New" badge on announcements this browser has not viewed yet. It sits where
 // the type pill goes. Hovering (mouse) or clicking / tapping the announcement
-// marks it viewed: the badge fades up and away and the type pill fades up in.
+// marks it viewed: the badge springs open into the type pill.
 // Viewed ids are kept in localStorage. Styles: styles/announcementStyles.css.
 // ============================================================================
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 const KEY = 'kyriadon:seen-announcements';
 const listeners = new Set();
@@ -57,32 +57,72 @@ function subscribe(notify) {
   };
 }
 
+const SPRING = 'cubic-bezier(0.34, 1.36, 0.42, 1)';
+const GLIDE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+// One capsule does the whole change: the red badge squeezes, springs open to the
+// pill's size while "New" rolls up and out, and the pill rises into its place.
+function morph(slot) {
+  const [pill, badge] = slot.children;
+  const width = slot.offsetWidth;
+  const height = slot.offsetHeight;
+  const run = (element, frames, duration, delay, easing) =>
+    element.animate(frames, { duration, delay, easing, fill: 'both' });
+
+  return [
+    // The longest one stays first: its end removes the wrapper
+    run(slot, [
+      { width: `${width}px`, height: `${height}px`, borderRadius: '0.3rem' },
+      { width: `${pill.offsetWidth}px`, height: `${pill.offsetHeight}px`, borderRadius: `${pill.offsetHeight / 2}px` },
+    ], 560, 60, SPRING),
+    run(slot, [
+      { transform: 'scale(1)' },
+      { transform: 'scale(0.88)', offset: 0.35 },
+      { transform: 'scale(1)' },
+    ], 260, 0, 'ease-out'),
+    run(badge.firstElementChild, [
+      { transform: 'translateY(0)', opacity: 1, filter: 'blur(0px)' },
+      { transform: 'translateY(-130%)', opacity: 0, filter: 'blur(3px)' },
+    ], 200, 40, 'cubic-bezier(0.5, 0, 0.75, 0)'),
+    run(badge, [{ opacity: 1 }, { opacity: 0 }], 260, 110, 'ease-in-out'),
+    run(pill, [
+      { opacity: 0, transform: 'translateY(70%)', filter: 'blur(4px)' },
+      { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' },
+    ], 420, 140, GLIDE),
+  ];
+}
+
 // Wraps a type pill (children)
 export function UnseenBadge({ id, children }) {
   const unseen = useSyncExternalStore(subscribe, () => id !== 'preview' && !read().has(id), () => false);
-  const [wasNew, setWasNew] = useState(unseen);
-  const [size, setSize] = useState(null);
-  const pill = useRef(null);
+  const [mounted, setMounted] = useState(unseen);
+  const slot = useRef(null);
 
   useEffect(() => {
-    if (unseen) {
-      setWasNew(true);
-      setSize(null);
-    } else if (pill.current) {
-      // Grow from the square to the exact size of the pill
-      setSize({ width: pill.current.offsetWidth, height: pill.current.offsetHeight });
-    }
+    if (unseen) setMounted(true);
   }, [unseen]);
 
-  // Already viewed before: just the normal pill
-  if (!unseen && !wasNew) return children;
+  // Runs before the browser paints, so there is no flash on the first frame
+  useLayoutEffect(() => {
+    if (unseen || !mounted || !slot.current) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMounted(false);
+      return undefined;
+    }
+    const animations = morph(slot.current);
+    animations[0].onfinish = () => setMounted(false);
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [unseen, mounted]);
+
+  // Viewed: just the normal pill
+  if (!unseen && !mounted) return children;
 
   return (
-    <span className="annoNewSlot" data-seen={!unseen} style={size || undefined}>
+    <span className="annoNewSlot" ref={slot}>
+      <span className="annoNewType">{children}</span>
       <span className="annoNew" aria-hidden={!unseen}>
         <strong>New</strong>
       </span>
-      <span className="annoNewType" ref={pill}>{children}</span>
     </span>
   );
 }
