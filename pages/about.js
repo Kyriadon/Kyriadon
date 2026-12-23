@@ -43,7 +43,6 @@ const content = {
 // ----------------------------------------------------------------------------
 // Discord channels used by the guides. When a channel ID is empty, or the server
 // ID could not be loaded, the link opens the Discord invite instead.
-// Paste the #Testing channel ID below.
 // ----------------------------------------------------------------------------
 const channels = {
   register: '1479437622970679386',
