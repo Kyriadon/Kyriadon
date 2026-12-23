@@ -171,23 +171,15 @@
 }
 
 /* The play triangle sits a hair to the right so it looks centred; on hover the button is a little lighter */
-.vpBig .vpSwapFirst {
-  padding-left: 0.2rem;
-}
+/* No nudge on the triangle: its centre of weight already sits on the middle of its icon box */
 
-/* The unopened video: no nudge. The triangle's centre of weight already sits on the middle of its icon box */
-.vpInline .vpBig .vpSwapFirst {
-  padding-left: 0;
-}
-
-/* The unopened video: a smaller button and triangle, over a blurred picture. The slight scale hides the soft edges */
-.vpInline .vpBig {
+/* Both views get the smaller button and triangle. Only the unopened picture is always blurred. The slight scale hides the soft edges */
+.vpBig {
   width: 3.25rem;
   height: 3.25rem;
 }
 
-.vpInline .vpBig .vpSwap,
-.vpInline .vpBig svg {
+.vpBig svg {
   width: 1.4375rem;
   height: 1.4375rem;
 }
@@ -657,8 +649,8 @@
 }
 
 .vpBig .vpSwap {
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 1.4375rem;
+  height: 1.4375rem;
 }
 
 .vpSwapFirst,
