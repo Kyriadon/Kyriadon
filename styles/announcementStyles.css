@@ -2634,6 +2634,7 @@ a.annoGalleryItem:hover img {
   width: 2.5rem;
   height: 1.4rem;
   overflow: hidden;
+  isolation: isolate;
   border-radius: 0.3rem;
   animation: annoNewIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
   animation-delay: calc(min(var(--i, 0), 8) * 45ms + 120ms);
