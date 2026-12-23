@@ -2,7 +2,7 @@
 // newBadge.js
 // The "New" badge on announcements this browser has not viewed yet. It sits where
 // the type pill goes. Hovering (mouse) or clicking / tapping the announcement
-// marks it viewed: the badge springs open into the type pill.
+// marks it viewed: the badge widens into the type pill.
 // Viewed ids are kept in localStorage. Styles: styles/announcementStyles.css.
 // ============================================================================
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -57,38 +57,31 @@ function subscribe(notify) {
   };
 }
 
-const SPRING = 'cubic-bezier(0.34, 1.36, 0.42, 1)';
-const GLIDE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
+const sizeOf = (element, side) => getComputedStyle(element)[side];
 
-// One capsule does the whole change: the red badge squeezes, springs open to the
-// pill's size while "New" rolls up and out, and the pill rises into its place.
+// The red badge widens into the pill while "New" slides out and the pill slides in.
+// No overshoot, scaling or blur, and the height never changes, so nothing shakes.
 function morph(slot) {
   const [pill, badge] = slot.children;
-  const width = slot.offsetWidth;
-  const height = slot.offsetHeight;
-  const run = (element, frames, duration, delay, easing) =>
-    element.animate(frames, { duration, delay, easing, fill: 'both' });
+  const run = (element, frames, duration, delay = 0) =>
+    element.animate(frames, { duration, delay, easing: EASE, fill: 'both' });
 
   return [
-    // The longest one stays first: its end removes the wrapper
+    // The first one's end removes the wrapper
     run(slot, [
-      { width: `${width}px`, height: `${height}px`, borderRadius: '0.3rem' },
-      { width: `${pill.offsetWidth}px`, height: `${pill.offsetHeight}px`, borderRadius: `${pill.offsetHeight / 2}px` },
-    ], 560, 60, SPRING),
-    run(slot, [
-      { transform: 'scale(1)' },
-      { transform: 'scale(0.88)', offset: 0.35 },
-      { transform: 'scale(1)' },
-    ], 260, 0, 'ease-out'),
+      { width: sizeOf(slot, 'width'), borderRadius: '0.3rem' },
+      { width: sizeOf(pill, 'width'), borderRadius: `${slot.offsetHeight / 2}px` },
+    ], 380),
     run(badge.firstElementChild, [
-      { transform: 'translateY(0)', opacity: 1, filter: 'blur(0px)' },
-      { transform: 'translateY(-130%)', opacity: 0, filter: 'blur(3px)' },
-    ], 200, 40, 'cubic-bezier(0.5, 0, 0.75, 0)'),
-    run(badge, [{ opacity: 1 }, { opacity: 0 }], 260, 110, 'ease-in-out'),
+      { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+      { transform: 'translate3d(0, -100%, 0)', opacity: 0 },
+    ], 170),
+    run(badge, [{ opacity: 1 }, { opacity: 0 }], 220, 60),
     run(pill, [
-      { opacity: 0, transform: 'translateY(70%)', filter: 'blur(4px)' },
-      { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' },
-    ], 420, 140, GLIDE),
+      { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ], 300, 80),
   ];
 }
 
@@ -97,6 +90,12 @@ export function UnseenBadge({ id, children }) {
   const unseen = useSyncExternalStore(subscribe, () => id !== 'preview' && !read().has(id), () => false);
   const [mounted, setMounted] = useState(unseen);
   const slot = useRef(null);
+
+  // Same height as the pill from the start
+  useLayoutEffect(() => {
+    const node = slot.current;
+    if (node) node.style.height = sizeOf(node.firstElementChild, 'height');
+  }, [mounted]);
 
   useEffect(() => {
     if (unseen) setMounted(true);
