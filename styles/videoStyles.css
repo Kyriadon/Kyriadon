@@ -180,6 +180,34 @@
   padding-left: 0;
 }
 
+/* The unopened video: a smaller button and triangle, over a blurred picture. The slight scale hides the soft edges */
+.vpInline .vpBig {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.vpInline .vpBig .vpSwap,
+.vpInline .vpBig svg {
+  width: 1.4375rem;
+  height: 1.4375rem;
+}
+
+.vpInline .vpVideo,
+.vpInline .vpPoster {
+  filter: blur(6px);
+  scale: 1.04;
+}
+
+/* Fullscreen: the picture blurs while paused and clears when it plays */
+.vp.vpViewer .vpVideo {
+  transition: filter var(--motion-base) var(--video-glide);
+}
+
+.vp.vpViewer[data-state='paused'] .vpVideo,
+.vp.vpViewer[data-state='paused'] .vpPoster {
+  filter: blur(6px);
+}
+
 .vp:hover .vpBig {
   background: color-mix(in srgb, var(--video-big-background) 70%, #ffffff 14%);
 }
