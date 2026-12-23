@@ -175,6 +175,11 @@
   padding-left: 0.2rem;
 }
 
+/* The unopened video: no nudge. The triangle's centre of weight already sits on the middle of its icon box */
+.vpInline .vpBig .vpSwapFirst {
+  padding-left: 0;
+}
+
 .vp:hover .vpBig {
   background: color-mix(in srgb, var(--video-big-background) 70%, #ffffff 14%);
 }
