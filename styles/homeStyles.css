@@ -1345,3 +1345,16 @@ h6 {
 .userMenuItem.userMenuLogout:hover {
   background: rgba(248, 113, 113, 0.2);
 }
+
+/* No blue tap flash on things you tap to do something */
+a,
+button,
+summary,
+label,
+[role='button'],
+[role='option'],
+[role='tab'],
+[role='menuitem'],
+[role='switch'] {
+  -webkit-tap-highlight-color: transparent;
+}
