@@ -320,7 +320,6 @@ function FormPreview() {
             </span>
             <span className="discordFormSelect">
               <span>{field.placeholder}</span>
-              <IconChevronDown size={18} />
             </span>
           </div>
         ))}
