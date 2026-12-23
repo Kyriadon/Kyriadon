@@ -14,7 +14,6 @@ import {
   IconBook,
   IconCheck,
   IconChevron,
-  IconChevronDown,
   IconClose,
   IconDiscord,
   IconInfo,
@@ -458,11 +457,12 @@ function Md({ text, ctx }) {
 }
 
 // ----------------------------------------------------------------------------
-// Embed: card with a flowing holographic line on the left edge (Discord-style)
+// Embed: minimal Discord-style card with a solid line on the left edge
 // ----------------------------------------------------------------------------
-function Embed({ title, art, children }) {
+function Embed({ title, art, tone, children }) {
   return (
-    <article className="embed">
+    // data-tone picks the solid pastel colour of the left line inside the guide dialogs
+    <article className="embed" data-tone={tone}>
       <span className="embedBar" aria-hidden="true" />
       <div className="embedBody">
         <h4 className="embedTitle">{title}</h4>
@@ -474,44 +474,83 @@ function Embed({ title, art, children }) {
 }
 
 // ----------------------------------------------------------------------------
-// CSS illustrations that guide the reader (decorative)
+// Pastel illustrations that guide the reader (decorative)
 // ----------------------------------------------------------------------------
-const guideArt = {
-  flow: (
-    <div className="art artFlow" aria-hidden="true">
-      <span>Evaluate</span><i /><span>Place</span><i /><span>Earn</span>
+// A row of round pastel icons with a label under each. `line` joins them: 'solid' or 'dashed'
+function ArtNodes({ line, items }) {
+  return (
+    <div className="art artNodes" data-line={line} aria-hidden="true">
+      {items.map(([label, tone, icon]) => (
+        <span className="artNode" data-tone={tone} key={label}>
+          <span className="artDot">{icon}</span>
+          {label}
+        </span>
+      ))}
     </div>
+  );
+}
+
+// One illustration per embed
+const guideArt = {
+  // How a placement happens
+  flow: (
+    <ArtNodes
+      line="solid"
+      items={[
+        ['Evaluate', 'sky', <TopicIcon key="i" name="procedures" />],
+        ['Place', 'lavender', <TopicIcon key="i" name="tiers" />],
+        ['Earn', 'mint', <IconCheck key="i" size={22} />],
+      ]}
+    />
   ),
+  // Tiers rise from 5 to 1
   bars: (
     <div className="art artBars" aria-hidden="true">
       {[
-        [30, 'var(--color-azure)'],
-        [48, 'var(--color-success)'],
-        [64, 'var(--mention-booster-two-color)'],
-        [80, 'var(--mention-booster-one-color)'],
-        [100, 'var(--color-warning)'],
-      ].map(([height, color]) => <span key={height} style={{ '--h': `${height}%`, '--c': color }} />)}
+        ['Tier 5', 'sky', 28],
+        ['Tier 4', 'mint', 44],
+        ['Tier 3', 'butter', 60],
+        ['Tier 2', 'peach', 78],
+        ['Tier 1', 'lavender', 100],
+      ].map(([label, tone, height]) => (
+        <span className="artBar" data-tone={tone} key={label} style={{ '--h': `${height}%` }}>
+          <i />
+          {label}
+        </span>
+      ))}
     </div>
   ),
+  // A tier can change over time
   timeline: (
-    <div className="art artTimeline" aria-hidden="true">
-      <span>Test</span><i /><span>Improve</span><i /><span>Retest</span>
-    </div>
+    <ArtNodes
+      line="dashed"
+      items={[
+        ['Test', 'sky', <TopicIcon key="i" name="procedures" />],
+        ['Improve', 'butter', <TopicIcon key="i" name="tiers" />],
+        ['Retest', 'mint', <TopicIcon key="i" name="cooldowns" />],
+      ]}
+    />
   ),
+  // What every test depends on
   shield: (
-    <div className="art artShield" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3.5 5 6v5.5c0 4.2 3 7.5 7 9 4-1.5 7-4.8 7-9V6l-7-2.5Z" />
-        <path d="m9 12 2.2 2.2L15.2 10" />
-      </svg>
-      <span>Consistency</span><span>Accuracy</span><span>Fairness</span>
-    </div>
+    <ArtNodes
+      items={[
+        ['Consistency', 'lavender', <TopicIcon key="i" name="cooldowns" />],
+        ['Accuracy', 'sky', <IconSearch key="i" size={22} />],
+        ['Fairness', 'mint', <TopicIcon key="i" name="legal" />],
+      ]}
+    />
   ),
+  // What the information pages cover (a picture, not a control)
   menu: (
-    <div className="art artMenu" aria-hidden="true">
-      <span>Select a topic</span>
-      <IconChevronDown size={18} />
-    </div>
+    <ArtNodes
+      items={[
+        ['Servers', 'sky', <TopicIcon key="i" name="servers" />],
+        ['Rules', 'lavender', <TopicIcon key="i" name="rules" />],
+        ['Cooldowns', 'butter', <TopicIcon key="i" name="cooldowns" />],
+        ['Tiers', 'mint', <TopicIcon key="i" name="tiers" />],
+      ]}
+    />
   ),
 };
 
@@ -914,7 +953,7 @@ function TopicSection({ section, ctx }) {
 // ----------------------------------------------------------------------------
 // ModalShell: shared dialog (portal, scroll lock, Escape, focus trap)
 // ----------------------------------------------------------------------------
-function ModalShell({ titleId, title, subtitle, onClose, toolbar, footer, children }) {
+function ModalShell({ titleId, title, subtitle, onClose, toolbar, footer, bare = false, children }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -957,16 +996,24 @@ function ModalShell({ titleId, title, subtitle, onClose, toolbar, footer, childr
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="studioDialog sheetDialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} ref={dialogRef} onKeyDown={onKeyDown}>
-        <div className="studioHeader">
-          <div>
-            <h3 id={titleId}>{title}</h3>
-            {subtitle && <p className="guideSubtitle">{subtitle}</p>}
-          </div>
-          <button type="button" className="btn btnGhost btnIcon btnCompact" onClick={onClose} aria-label="Close">
+      {/* A bare dialog has no header bar, so it is named by aria-label instead */}
+      <div className="studioDialog sheetDialog" data-bare={bare ? 'true' : undefined} role="dialog" aria-modal="true" aria-label={bare ? title : undefined} aria-labelledby={bare ? undefined : titleId} tabIndex={-1} ref={dialogRef} onKeyDown={onKeyDown}>
+        {/* Bare: only a floating close button */}
+        {bare ? (
+          <button type="button" className="btn btnGhost btnIcon btnCompact sheetClose" onClick={onClose} aria-label="Close">
             <IconClose />
           </button>
-        </div>
+        ) : (
+          <div className="studioHeader">
+            <div>
+              <h3 id={titleId}>{title}</h3>
+              {subtitle && <p className="guideSubtitle">{subtitle}</p>}
+            </div>
+            <button type="button" className="btn btnGhost btnIcon btnCompact" onClick={onClose} aria-label="Close">
+              <IconClose />
+            </button>
+          </div>
+        )}
         {toolbar && <div className="sheetToolbar">{toolbar}</div>}
         <div className="sheetBody">{children}</div>
         {footer && <div className="studioFooter">{footer}</div>}
@@ -984,7 +1031,7 @@ function AdvancedGuideModal({ ctx, onClose, onChoose }) {
     <ModalShell
       titleId="advancedGuideTitle"
       title="Advanced guide"
-      subtitle="How tier testing works, explained in five short embeds."
+      bare
       onClose={onClose}
       footer={
         <div className="choiceRow">
@@ -1000,7 +1047,7 @@ function AdvancedGuideModal({ ctx, onClose, onChoose }) {
       }
     >
       {guideEmbeds.map((embed) => (
-        <Embed key={embed.title} title={embed.title} art={guideArt[embed.art]}>
+        <Embed key={embed.title} title={embed.title} art={guideArt[embed.art]} tone={embed.art}>
           <Md text={embed.text} ctx={ctx} />
         </Embed>
       ))}
@@ -1014,6 +1061,7 @@ function TestedModal({ ctx, onClose, onBack }) {
     <ModalShell
       titleId="testedTitle"
       title="Before you request a test"
+      bare
       onClose={onClose}
       footer={
         <>
@@ -1137,8 +1185,8 @@ function TestingGuide({ guildId }) {
           <h3 id="testingTitle">Testing guide</h3>
           <p className="guideSubtitle">Once you are registered, here is how to get tested.</p>
         </div>
-        <button ref={chipRef} type="button" className="mention mentionButton" data-tone="holo" aria-haspopup="dialog" onClick={() => setView('guide')}>
-          <span className="mentionName">Advanced guide</span>
+        <button ref={chipRef} type="button" className="mention mentionButton" data-tone="gold" aria-haspopup="dialog" onClick={() => setView('guide')}>
+          <span className="mentionName">Advanced</span>
         </button>
       </div>
 
