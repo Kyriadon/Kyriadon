@@ -2628,13 +2628,15 @@ a.annoGalleryItem:hover img {
    "New" badge for unviewed announcements (components/newBadge.js)
    -------------------------------------------------------------------------- */
 .annoNewSlot {
-  --new-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   display: inline-block;
   flex: none;
   width: 2.5rem;
   height: 1.4rem;
-  transition: width 0.26s var(--new-ease), height 0.26s var(--new-ease);
+  overflow: hidden;
+  border-radius: 0.3rem;
+  animation: annoNewIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 45ms + 120ms);
 }
 
 .annoNew {
@@ -2645,10 +2647,6 @@ a.annoGalleryItem:hover img {
   justify-content: center;
   color: #fff;
   background: #ef3b4c;
-  border: 0;
-  border-radius: 0.3rem;
-  transition: opacity 0.22s ease, transform 0.26s var(--new-ease);
-  will-change: opacity, transform;
 }
 
 .annoNew strong {
@@ -2662,34 +2660,23 @@ a.annoGalleryItem:hover img {
 
 .annoNewType {
   position: absolute;
-  top: 50%;
+  top: 0;
   left: 0;
+  display: flex;
   width: max-content;
   white-space: nowrap;
   opacity: 0;
-  transform: translateY(calc(-50% + 0.5rem));
-  transition: opacity 0.26s ease 0.04s, transform 0.3s var(--new-ease) 0.04s;
 }
 
-.annoNewType > * {
-  display: inline-flex;
-}
-
-.annoNewSlot[data-seen='true'] .annoNew {
-  opacity: 0;
-  transform: translateY(-0.75rem);
-  pointer-events: none;
-}
-
-.annoNewSlot[data-seen='true'] .annoNewType {
-  opacity: 1;
-  transform: translateY(-50%);
+@keyframes annoNewIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .annoNewSlot,
-  .annoNew,
-  .annoNewType {
-    transition: none;
+  .annoNewSlot {
+    animation: none;
   }
 }
