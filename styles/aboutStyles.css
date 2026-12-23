@@ -1269,7 +1269,7 @@
    information hub (topic cards, servers, allowed and banned lists)
    -------------------------------------------------------------------------- */
 
-/* Chip tones: Rules channel (blue and light blue) and the holographic Advanced guide chip */
+/* Chip tones: Rules channel (blue and light blue) and the holographic tone */
 .mention[data-tone='rules'] {
   --mention-bg: var(--mention-rules-background);
   --mention-gradient: var(--mention-rules-gradient);
@@ -1488,170 +1488,176 @@
   color: var(--color-text-muted);
 }
 
-/* CSS illustrations (decorative). Each one has its own solid colour (--art), and its
-   steps and bars carry their own colours on top, so no two share a gradient. */
+/* Pastel tones, mixed from existing colour tokens. Flat: no glows, no gradients */
+.art,
+.sheetDialog .embed {
+  --pastel-sky: color-mix(in srgb, var(--color-azure) 50%, white);
+  --pastel-lavender: color-mix(in srgb, var(--mention-booster-two-color) 45%, white);
+  --pastel-mint: color-mix(in srgb, var(--color-success) 50%, white);
+  --pastel-butter: color-mix(in srgb, var(--color-warning) 50%, white);
+  --pastel-peach: color-mix(in srgb, var(--color-danger) 45%, white);
+}
+
+/* Illustration panel: a quiet inset surface */
 .art {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2);
   font-family: var(--type-label-family);
   font-size: var(--type-caption-size);
   font-weight: var(--type-label-weight);
   color: var(--color-text-secondary);
-  background: color-mix(in srgb, var(--art) 7%, var(--color-bg-raised));
-  border: 1px solid color-mix(in srgb, var(--art) 30%, var(--color-border));
+  background: var(--color-bg-raised);
   border-radius: var(--radius-control);
 }
 
-.artFlow {
-  --art: var(--color-azure);
-  counter-reset: step;
+/* Each node and bar takes its own pastel */
+.artNode[data-tone='sky'],
+.artBar[data-tone='sky'] {
+  --pastel: var(--pastel-sky);
 }
 
-.artBars {
-  --art: var(--mention-booster-two-color);
+.artNode[data-tone='lavender'],
+.artBar[data-tone='lavender'] {
+  --pastel: var(--pastel-lavender);
 }
 
-.artTimeline {
-  --art: var(--color-warning);
+.artNode[data-tone='mint'],
+.artBar[data-tone='mint'] {
+  --pastel: var(--pastel-mint);
 }
 
-.artShield {
-  --art: var(--color-success);
+.artNode[data-tone='butter'],
+.artBar[data-tone='butter'] {
+  --pastel: var(--pastel-butter);
 }
 
-.artMenu {
-  --art: var(--color-discord);
+.artNode[data-tone='peach'],
+.artBar[data-tone='peach'] {
+  --pastel: var(--pastel-peach);
 }
 
-/* Steps: a tinted pill in the step's own colour */
-.artFlow span,
-.artTimeline span,
-.artShield span {
-  display: inline-flex;
-  align-items: center;
+/* Nodes: equal columns, icon over label */
+.artNode {
+  position: relative;
+  display: grid;
+  flex: 1;
+  justify-items: center;
   gap: var(--space-2);
-  padding: 0.3rem 0.75rem;
-  color: var(--pill, var(--art));
-  background: color-mix(in srgb, var(--pill, var(--art)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--pill, var(--art)) 45%, transparent);
-  border-radius: var(--radius-pill);
+  min-width: 0;
+  text-align: center;
 }
 
-.artFlow span:nth-of-type(1),
-.artTimeline span:nth-of-type(1) {
-  --pill: var(--color-azure);
-}
-
-.artFlow span:nth-of-type(2) {
-  --pill: var(--mention-booster-two-color);
-}
-
-.artFlow span:nth-of-type(3),
-.artTimeline span:nth-of-type(3) {
-  --pill: var(--color-success);
-}
-
-.artTimeline span:nth-of-type(2) {
-  --pill: var(--color-warning);
-  background: color-mix(in srgb, var(--pill) 24%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pill) 16%, transparent);
-}
-
-/* Flow: numbered steps */
-.artFlow span::before {
-  content: counter(step);
-  counter-increment: step;
+/* Soft pastel circle with a darker icon */
+.artDot {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--color-bg-page);
-  background: var(--pill);
+  background: var(--pastel);
   border-radius: var(--radius-pill);
 }
 
-/* Timeline and shield: a solid dot in the step's colour */
-.artTimeline span::before,
-.artShield span::before {
-  content: '';
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--pill, var(--art));
-  border-radius: var(--radius-pill);
-}
-
-/* Connectors with an arrowhead */
-.artFlow i,
-.artTimeline i {
-  position: relative;
-  flex: 1;
-  min-width: 1.25rem;
-  height: 1px;
-  background: color-mix(in srgb, var(--art) 55%, transparent);
-}
-
-.artFlow i::after,
-.artTimeline i::after {
+/* Connector from each circle to the next one */
+.artNodes[data-line] .artNode:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: -3px;
-  right: 0;
-  width: 6px;
-  height: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--art) 70%, transparent);
-  border-right: 1px solid color-mix(in srgb, var(--art) 70%, transparent);
-  transform: rotate(45deg);
+  top: 1.375rem;
+  left: calc(50% + 1.75rem);
+  width: calc(100% + var(--space-2) - 3.5rem);
+  border-top: 2px solid var(--color-border-strong);
 }
 
-.artTimeline i {
-  background: none;
-  border-top: 1px dashed color-mix(in srgb, var(--art) 70%, transparent);
+/* Dashed connector for the timeline */
+.artNodes[data-line='dashed'] .artNode:not(:last-child)::after {
+  border-top-style: dashed;
 }
 
-/* Bars: one solid colour per bar */
+/* Tier bars: rounded pastel columns with a label under each */
 .artBars {
-  align-items: flex-end;
-  height: 7.5rem;
+  align-items: stretch;
+  height: 9rem;
 }
 
-.artBars span {
-  width: 2.25rem;
-  height: var(--h);
-  background: var(--c);
-  border-radius: var(--radius-subtle) var(--radius-subtle) 0 0;
-  box-shadow: 0 0 16px color-mix(in srgb, var(--c) 40%, transparent);
+.artBar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
 }
 
-/* Shield: icon tile in the section colour */
-.artShield svg {
-  box-sizing: content-box;
-  padding: 0.5rem;
-  color: var(--art);
-  background: color-mix(in srgb, var(--art) 16%, transparent);
-  border-radius: var(--radius-control);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art) 40%, transparent);
+/* The bar sits in the space above its label */
+.artBar i {
+  width: min(2.25rem, 100%);
+  flex: none;
+  height: calc(var(--h) * 0.75);
+  background: var(--pastel);
+  border-radius: var(--radius-control) var(--radius-control) var(--radius-subtle) var(--radius-subtle);
 }
 
-/* Menu: a Discord select field with a blurple focus ring */
-.artMenu {
-  justify-content: space-between;
-  max-width: 16rem;
-  height: 2.5rem;
-  padding: 0 var(--space-3);
-  color: var(--color-discord-placeholder);
-  background: var(--color-discord-field);
-  border-color: color-mix(in srgb, var(--art) 75%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--art) 20%, transparent);
+/* Guide dialogs: solid pastel line per embed instead of the gradient */
+.sheetDialog .embedBar {
+  background: var(--pastel-lavender);
 }
 
-.artMenu svg {
-  color: color-mix(in srgb, var(--art) 55%, white);
+.sheetDialog .embed[data-tone='flow'] .embedBar {
+  background: var(--pastel-sky);
+}
+
+.sheetDialog .embed[data-tone='timeline'] .embedBar {
+  background: var(--pastel-butter);
+}
+
+.sheetDialog .embed[data-tone='shield'] .embedBar {
+  background: var(--pastel-mint);
+}
+
+.sheetDialog .embed[data-tone='menu'] .embedBar {
+  background: var(--pastel-peach);
+}
+
+/* Header-less dialog: the first embed starts at the top */
+.sheetDialog[data-bare='true'] {
+  position: relative;
+}
+
+.sheetDialog[data-bare='true'] .sheetBody {
+  padding: var(--space-3);
+}
+
+/* Room for the floating close button beside the first title */
+.sheetDialog[data-bare='true'] .embed:first-child .embedTitle {
+  padding-right: 2.5rem;
+}
+
+.sheetClose {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  z-index: 2;
+  background: var(--color-card);
+}
+
+/* The Advanced chip and its panel title stay on one line */
+#testing .guideHeader {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+#testing .guideHeader > div {
+  min-width: 0;
+}
+
+#testing .mentionButton {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* The two choice buttons at the bottom of the Advanced guide */
