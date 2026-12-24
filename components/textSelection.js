@@ -484,7 +484,9 @@ function startSelectionPainter() {
   function check() {
     try {
       const selection = readSelection();
-      if (selection && signatureOf(selection) !== lastSignature) schedule();
+      // A removed element (a closed dialog) can end a selection without any event, so pills that
+      // are still drawn with no selection behind them are cleared here
+      if (!selection ? drawn : signatureOf(selection) !== lastSignature) schedule();
     } catch (error) {
       fail(error);
     }
