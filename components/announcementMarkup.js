@@ -51,11 +51,11 @@ const BADGE_ICONS = {
 };
 
 // :picture: a small card: the name, a chip for the format, then the picture
-function Picture({ format, reference }) {
+function Picture({ format, reference, title }) {
   const found = useContext(Resources).find((resource) => resource.code === reference);
   const src = found ? found.url : safeUrl(reference);
   const file = src.startsWith('/api/') ? '' : src.split(/[?#]/)[0].split('/').pop();
-  const name = found?.label || file || 'Picture';
+  const name = title || found?.label || file || 'Picture';
   return (
     <span className="annoPicture">
       <span className="annoPictureHead">
@@ -106,7 +106,7 @@ function renderNodes(nodes, prefix = '') {
       case 'plain':
         return <Fragment key={key}>{children}</Fragment>;
       case 'picture':
-        return <Picture key={key} format={node.format} reference={node.ref} />;
+        return <Picture key={key} format={node.format} reference={node.ref} title={node.title} />;
       case 'image':
         return <Media key={key} src={node.src} alt={node.alt} />;
       case 'link': {
