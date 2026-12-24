@@ -10,9 +10,10 @@
 // ============================================================================
 import Link from 'next/link';
 import VideoPlayer from './videoPlayer';
-import { Fragment, useMemo } from 'react';
-import { chipGradientOf, gradientOf, guessKind, parseBlocks, parseInline } from '../lib/announcementMarkup';
+import { Fragment, createContext, useContext, useMemo } from 'react';
+import { chipGradientOf, gradientOf, guessKind, parseBlocks, parseInline, safeUrl } from '../lib/announcementMarkup';
 import { CopyButton } from './guideKit';
+import { pictureChipColors } from '../lib/siteDesign';
 import { Spoiler } from './spoiler';
 
 // Chips without a usable colour use the grey of the other chips on the site
@@ -37,6 +38,43 @@ function renderText(text, key) {
 function Media({ src, alt }) {
   if (guessKind(src) === 'video') return <VideoPlayer className="annoVideo" src={src} label={alt || 'Video'} />;
   return <img className="annoImg" src={src} alt={alt} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} />;
+}
+
+// The resources of the announcement being drawn, so a picture can be found by its code
+const Resources = createContext([]);
+
+const BADGE_ICONS = {
+  gif: <path d="M3 1.8a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM3 6.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2ZM3 11a1.6 1.6 0 1 0 0 3.2A1.6 1.6 0 0 0 3 11ZM7 3.4h8M7 8h8M7 12.6h8" />,
+  png: <path d="M2 2h12v12H2zM2 8h12M8 2v12" />,
+  jpg: <path d="M1.5 13.5 6 6l3 5 2-3 3.5 5.500ZM11.5 2.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4Z" />,
+  jpeg: <path d="M1.5 5h3L6 3h4l1.500 2h3v8.500h-13ZM8 6.3a2.7 2.7 0 1 0 0 5.400 2.7 2.7 0 0 0 0-5.400Z" />,
+};
+
+// :picture: a small card: the name, a chip for the format, then the picture
+function Picture({ format, reference }) {
+  const found = useContext(Resources).find((resource) => resource.code === reference);
+  const src = found ? found.url : safeUrl(reference);
+  const file = src.startsWith('/api/') ? '' : src.split(/[?#]/)[0].split('/').pop();
+  const name = found?.label || file || 'Picture';
+  return (
+    <span className="annoPicture">
+      <span className="annoPictureHead">
+        <span className="annoPictureName">{name}</span>
+        {/* The site's own chip: its gradient text, with the icon in front and no flow */}
+        <span className="annoChip annoPictureChip" data-flow="flow" style={{ '--chip-color': pictureChipColors[format][0], '--chip-gradient': chipGradientOf(pictureChipColors[format]) }}>
+          <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BADGE_ICONS[format]}</svg>
+          <span className="annoChipName">{format.toUpperCase()}</span>
+        </span>
+      </span>
+      {src ? (
+        <a className="annoPictureBody" href={src} target="_blank" rel="noopener noreferrer">
+          <img src={src} alt={name} loading="lazy" decoding="async" />
+        </a>
+      ) : (
+        <span className="annoPictureBody annoPictureMissing">Picture not found</span>
+      )}
+    </span>
+  );
 }
 
 // Inline nodes to React elements
@@ -67,6 +105,8 @@ function renderNodes(nodes, prefix = '') {
         return <code key={key} className="mdCode">{node.text}</code>;
       case 'plain':
         return <Fragment key={key}>{children}</Fragment>;
+      case 'picture':
+        return <Picture key={key} format={node.format} reference={node.ref} />;
       case 'image':
         return <Media key={key} src={node.src} alt={node.alt} />;
       case 'link': {
@@ -178,7 +218,11 @@ function renderBlocks(blocks, prefix = '') {
 }
 
 // Markdown with the custom tags, as blocks
-export function AnnoMarkup({ text, className = '' }) {
+export function AnnoMarkup({ text, className = '', resources = [] }) {
   const blocks = useMemo(() => parseBlocks(String(text ?? '')), [text]);
-  return <div className={`md annoMd ${className}`.trim()}>{renderBlocks(blocks)}</div>;
+  return (
+    <Resources.Provider value={resources}>
+      <div className={`md annoMd ${className}`.trim()}>{renderBlocks(blocks)}</div>
+    </Resources.Provider>
+  );
 }
