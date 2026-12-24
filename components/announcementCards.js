@@ -258,7 +258,8 @@ function CopyAllResources({ links }) {
 // and the links (shown as resource cards). `item` needs body and resources.
 // ----------------------------------------------------------------------------
 export function AnnouncementContent({ item }) {
-  const resources = item.resources || [];
+  // A resource with a code lives in the text, so it is not listed again below it
+  const resources = (item.resources || []).filter((resource) => !resource.code);
   const media = resources.filter((resource) => resource.kind === 'image' || resource.kind === 'video');
   const links = resources.filter((resource) => resource.kind === 'link');
   // "Copy all" leaves out the links that are still covered by a spoiler
@@ -267,7 +268,7 @@ export function AnnouncementContent({ item }) {
   return (
     <div className="annoContent">
       {item.image && <img className="annoCover" src={item.image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.style.display = 'none'; }} />}
-      {item.body && <AnnoMarkup text={item.body} />}
+      {item.body && <AnnoMarkup text={item.body} resources={item.resources} />}
 
       {media.length > 0 && (
         <div className="annoGallery">
