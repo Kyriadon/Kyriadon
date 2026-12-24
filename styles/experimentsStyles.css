@@ -228,7 +228,7 @@
 .expChevron {
   display: grid;
   color: var(--exp-ink-soft);
-  transition: transform var(--motion-slow) var(--motion-ease-in-out);
+  transition: transform 160ms var(--motion-ease);
 }
 
 .expSelect[data-open='true'] .expChevron {
@@ -240,13 +240,11 @@
   display: grid;
   grid-template-rows: 0fr;
   visibility: hidden;
-  transition: grid-template-rows var(--motion-slow) var(--motion-ease-in-out), visibility 0s linear var(--motion-slow);
 }
 
 .expSelect[data-open='true'] .expMenu {
   grid-template-rows: 1fr;
   visibility: visible;
-  transition-delay: 0s;
 }
 
 .expMenuClip {
@@ -272,12 +270,18 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   opacity: 0;
   transform: translateY(-6px);
-  transition: opacity var(--motion-base) linear, transform var(--motion-slow) var(--motion-ease);
 }
 
 .expSelect[data-open='true'] .expMenuList {
   opacity: 1;
   transform: translateY(0);
+  /* Only opacity and transform move, so no frame has to lay the dialog out again */
+  transition: opacity 140ms linear, transform 160ms var(--motion-ease);
+}
+
+/* The dialog's drifting background repaints every frame, so it rests while the menu is open */
+.sheetDialog[data-tone='experiments']:has(.expSelect[data-open='true']) {
+  animation-play-state: running, paused;
 }
 
 .expOption {
@@ -337,8 +341,7 @@
     animation: none;
   }
 
-  .expMenu,
-  .expMenuList,
+  .expSelect[data-open='true'] .expMenuList,
   .expChevron {
     transition: none;
   }
