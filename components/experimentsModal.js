@@ -48,7 +48,7 @@ function ToneSelect({ tone, onChange }) {
     const chosen = listRef.current?.querySelector('[aria-selected="true"]');
     chosen?.focus({ preventScroll: true });
     reveal(listRef.current, chosen, true);
-    const settle = window.setTimeout(() => wrapRef.current?.scrollIntoView({ block: 'nearest' }), 400);
+    const settle = window.setTimeout(() => wrapRef.current?.scrollIntoView({ block: 'nearest' }), 180);
     const onDown = (event) => {
       if (!wrapRef.current?.contains(event.target)) setOpen(false);
     };
@@ -165,7 +165,11 @@ export default function ExperimentsModal({ onClose }) {
       selection.removeAllRanges();
       selection.addRange(range);
     }, 360);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // The sample leaves with the dialog, so its selection goes too and no highlight stays behind
+      window.getSelection()?.removeAllRanges();
+    };
   }, []);
 
   return (
