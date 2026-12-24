@@ -2681,3 +2681,65 @@ a.annoGalleryItem:hover img {
     animation: none;
   }
 }
+
+/* :picture: a small card on the site's black, with a chip naming the format */
+.annoPicture {
+  display: block;
+  width: min(100%, 15rem);
+  margin: var(--space-2) 0;
+  overflow: hidden;
+  background: var(--color-bg-page);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.annoPictureHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.annoPictureName {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 0.9em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Only the picture's chip: room for its icon, and it stays still (.annoChip itself is unchanged) */
+.annoPictureChip {
+  flex: none;
+  gap: 0.3rem;
+  color: var(--chip-color);
+}
+
+.annoPictureChip[data-flow='flow']:hover .annoChipName {
+  animation: none;
+}
+
+.annoPictureBody {
+  display: block;
+}
+
+.annoPictureBody img {
+  display: block;
+  width: 100%;
+  max-height: 15rem;
+  object-fit: contain;
+}
+
+.annoPictureMissing {
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.annoCodeRow {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--space-2);
+}
