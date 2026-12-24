@@ -553,6 +553,7 @@ function startSelectionPainter() {
     if (frame) window.cancelAnimationFrame(frame);
     if (trackFrame) window.cancelAnimationFrame(trackFrame);
     watch(false);
+    document.removeEventListener('ky:selection-clear', clearNow);
     document.removeEventListener('selectionchange', schedule);
     document.removeEventListener('animationstart', onMotion, true);
     document.removeEventListener('transitionrun', onMotion, true);
@@ -565,6 +566,9 @@ function startSelectionPainter() {
 
   // Selection changes (dragging, double click, select all, keyboard), long scrolls, resizing and
   // motion on the selected text all redraw the pills
+  // A closing dialog asks for its pills to go at once, not on the next frame
+  const clearNow = () => draw([]);
+  document.addEventListener('ky:selection-clear', clearNow);
   document.addEventListener('selectionchange', schedule);
   document.addEventListener('animationstart', onMotion, true);
   document.addEventListener('transitionrun', onMotion, true);
