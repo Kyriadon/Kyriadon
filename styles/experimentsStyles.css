@@ -235,21 +235,46 @@
   transform: rotate(180deg);
 }
 
-/* The menu pushes the card open instead of floating over it, so the modal never clips it */
+/* The field and its list are ONE piece: the list unrolls out of the field's lower edge and floats over
+   the card and footer, so nothing is laid out again while it moves */
+.expSelect {
+  --exp-drop: linear-gradient(#0d333a, #0d333a);
+  --exp-glide: cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+}
+
+.expSelectTrigger {
+  transition: background-color var(--motion-fast) linear, border-color var(--motion-fast) linear, border-radius 260ms var(--exp-glide);
+}
+
+.expSelect[data-open='true'] .expSelectTrigger {
+  background: var(--exp-drop);
+  border-bottom-color: transparent;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .expMenu {
-  display: grid;
-  grid-template-rows: 0fr;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 5;
   visibility: hidden;
+  opacity: 0;
+  clip-path: inset(0 -24px 100% -24px);
+  transition: clip-path 200ms var(--exp-glide), opacity 160ms linear 40ms, visibility 0s linear 200ms;
 }
 
 .expSelect[data-open='true'] .expMenu {
-  grid-template-rows: 1fr;
   visibility: visible;
+  opacity: 1;
+  clip-path: inset(0 -24px -32px -24px);
+  transition: clip-path 320ms var(--exp-glide), opacity 120ms linear, visibility 0s;
 }
 
 .expMenuClip {
   min-height: 0;
-  overflow: hidden;
 }
 
 .expMenuList {
@@ -258,30 +283,49 @@
   align-content: start;
   gap: 2px;
   max-height: 11rem;
-  margin-top: var(--space-1);
   padding: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
-  background: var(--gradient-distinct-highlight);
-  border: 1px solid color-mix(in srgb, var(--experiment-distinct-highlight-cyan) 40%, transparent);
-  border-radius: var(--radius-control);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  opacity: 0;
-  transform: translateY(-6px);
+  background: var(--exp-drop);
+  border: 1px solid color-mix(in srgb, var(--experiment-distinct-highlight-cyan) 60%, transparent);
+  border-top-color: color-mix(in srgb, var(--experiment-distinct-highlight-cyan) 18%, transparent);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.55);
+  transform: translateY(-10px);
+  transition: transform 200ms var(--exp-glide);
 }
 
 .expSelect[data-open='true'] .expMenuList {
-  opacity: 1;
   transform: translateY(0);
-  /* Only opacity and transform move, so no frame has to lay the dialog out again */
-  transition: opacity 140ms linear, transform 160ms var(--motion-ease);
+  transition: transform 320ms var(--exp-glide);
 }
 
-/* The dialog's drifting background repaints every frame, so it rests while the menu is open */
-.sheetDialog[data-tone='experiments']:has(.expSelect[data-open='true']) {
-  animation-play-state: running, paused;
+/* Lets the list reach past the dialog's edge. Short screens keep the dialog's scrolling instead,
+   and the list takes its own space there */
+@media (min-height: 640px) {
+  .sheetDialog[data-tone='experiments'],
+  .sheetDialog[data-tone='experiments'] .sheetBody {
+    overflow: visible;
+  }
+
+  .sheetDialog[data-tone='experiments'] .sheetBody {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+@media (max-height: 639px) {
+  .expMenu {
+    position: static;
+    display: none;
+    margin-top: calc(-1 * var(--space-2));
+  }
+
+  .expSelect[data-open='true'] .expMenu {
+    display: block;
+  }
 }
 
 .expOption {
@@ -341,6 +385,10 @@
     animation: none;
   }
 
+  .expSelectTrigger,
+  .expMenu,
+  .expSelect[data-open='true'] .expMenu,
+  .expMenuList,
   .expSelect[data-open='true'] .expMenuList,
   .expChevron {
     transition: none;
