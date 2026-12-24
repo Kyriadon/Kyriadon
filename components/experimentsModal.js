@@ -41,14 +41,16 @@ function ToneSelect({ tone, onChange }) {
   const uid = useId().replace(/:/g, '');
   const current = options.find((option) => option.id === tone) || options[0];
 
-  // While the menu is open: focus the chosen row, bring the whole menu into view once it has slid
-  // open (only if the dialog is short), and close on a click outside
+  // While the menu is open: focus the chosen row and close on a click outside
   useEffect(() => {
     if (!open) return undefined;
     const chosen = listRef.current?.querySelector('[aria-selected="true"]');
     chosen?.focus({ preventScroll: true });
     reveal(listRef.current, chosen, true);
-    const settle = window.setTimeout(() => wrapRef.current?.scrollIntoView({ block: 'nearest' }), 180);
+    // Only short screens give the list its own space, so only there is it scrolled into view
+    const settle = window.setTimeout(() => {
+      if (window.matchMedia('(max-height: 639px)').matches) wrapRef.current?.scrollIntoView({ block: 'nearest' });
+    }, 180);
     const onDown = (event) => {
       if (!wrapRef.current?.contains(event.target)) setOpen(false);
     };
