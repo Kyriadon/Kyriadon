@@ -153,6 +153,15 @@ export default function ExperimentsModal({ onClose }) {
   // Stays in step with changes made elsewhere (another tab, the Reset button)
   useEffect(() => subscribeSelectionTone(setTone), []);
 
+  // Drops the selection and its drawn pills BEFORE the dialog goes, so nothing flashes behind it
+  const timerRef = useRef(0);
+  const close = () => {
+    window.clearTimeout(timerRef.current);
+    window.getSelection()?.removeAllRanges();
+    document.dispatchEvent(new Event('ky:selection-clear'));
+    onClose();
+  };
+
   // Selects the sample line ONCE, after the dialog has finished opening, so the real site highlight is
   // drawn a single time in its final place and is never redone while the person picks colors
   useEffect(() => {
@@ -165,6 +174,7 @@ export default function ExperimentsModal({ onClose }) {
       selection.removeAllRanges();
       selection.addRange(range);
     }, 360);
+    timerRef.current = timer;
     return () => {
       window.clearTimeout(timer);
       // The sample leaves with the dialog, so its selection goes too and no highlight stays behind
@@ -177,7 +187,7 @@ export default function ExperimentsModal({ onClose }) {
       titleId="experiments-title"
       title="Experiments"
       subtitle="Early features the site is trying out."
-      onClose={onClose}
+      onClose={close}
       tone="experiments"
       size="narrow"
       footer={
@@ -185,7 +195,7 @@ export default function ExperimentsModal({ onClose }) {
           <button type="button" className="btn btnSecondary" onClick={resetSelectionTone}>
             Reset to defaults
           </button>
-          <button type="button" className="btn btnSecondary" onClick={onClose} data-autofocus>
+          <button type="button" className="btn btnSecondary" onClick={close} data-autofocus>
             Done
           </button>
         </>
