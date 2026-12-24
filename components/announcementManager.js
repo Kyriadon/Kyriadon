@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconBook, IconCheck, IconCode, IconCopy, IconLock, IconPencil, IconRefresh, IconRows, IconSearch, IconTrash, IconUpload, IconWarning, Modal, logEvent } from './siteShell';
 import { sendJson } from '../lib/accountClient';
 import { announceChange, formatDate, formatWhen, uploadMedia } from '../lib/announcementsClient';
-import { LIMITS, TYPE_META, TYPE_ORDER, excerptOf, findMarkupProblems, guessKind, mediaKindOf, parseRaw, safeUrl, serializeRaw, stripMarkup } from '../lib/announcementMarkup';
+import { CODE_RE, LIMITS, TYPE_META, TYPE_ORDER, excerptOf, findMarkupProblems, guessKind, makeCode, mediaKindOf, parseRaw, safeUrl, serializeRaw, stripMarkup } from '../lib/announcementMarkup';
 import { announcementColors } from '../lib/siteDesign';
 import { AnnoInline, AnnoMarkup } from './announcementMarkup';
 import { CopyButton } from './guideKit';
@@ -37,6 +37,7 @@ const SNIPPETS = [
   { id: 'list', label: 'List', make: (text) => `- ${text || 'item'}` },
   { id: 'link', label: 'Link', make: (text) => `[${text || 'label'}](https://)` },
   { id: 'code', label: 'Code', make: (text) => `\`${text || 'code'}\`` },
+  { id: 'picture', label: 'Picture', make: (text) => `:picture:png/${text || 'url or code'}/:picture:` },
   { id: 'colr', label: 'Colour', make: (text) => `:colr:blue/${text || 'text'}/` },
   { id: 'spoiler', label: 'Spoiler', make: (text) => `||${text || 'text'}||` },
   { id: 'colrs', label: 'Gradient', make: (text) => `:colrs:blue,red,green/${text || 'text'}/` },
@@ -103,7 +104,8 @@ const cleanResources = (resources) =>
       const kind = ['image', 'video', 'link'].includes(resource.kind) ? resource.kind : guessKind(resource.url);
       // A video keeps the thumbnail staff uploaded for it
       const thumbnail = kind === 'video' && typeof resource.thumbnail === 'string' && resource.thumbnail.trim() ? { thumbnail: resource.thumbnail.trim() } : {};
-      return { kind, label: resource.label.trim(), url: resource.url.trim(), ...(resource.spoiler ? { spoiler: true } : {}), ...thumbnail };
+      const code = kind === 'image' && resource.code ? { code: resource.code } : {};
+      return { kind, label: resource.label.trim(), url: resource.url.trim(), ...(resource.spoiler ? { spoiler: true } : {}), ...thumbnail, ...code };
     });
 
 // ----------------------------------------------------------------------------
@@ -385,7 +387,8 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
         const kind = ['image', 'video', 'link'].includes(resource.kind) ? resource.kind : guessKind(resource.url);
         // The preview shows the thumbnail too
         const thumbnail = kind === 'video' && resource.thumbnail && safeUrl(resource.thumbnail) ? { thumbnail: safeUrl(resource.thumbnail) } : {};
-        return { kind, label: resource.label || resource.url, url: safeUrl(resource.url), ...(resource.spoiler ? { spoiler: true } : {}), ...thumbnail };
+        const code = kind === 'image' && CODE_RE.test(resource.code || '') ? { code: resource.code } : {};
+        return { kind, label: resource.label || resource.url, url: safeUrl(resource.url), ...(resource.spoiler ? { spoiler: true } : {}), ...thumbnail, ...code };
       }),
       };
   }, [fields, editing.authorName, viewer.name]);
@@ -462,7 +465,8 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
   const duplicateResource = (index) => {
     if (fields.resources.length >= LIMITS.resources) return;
     const next = [...fields.resources];
-    next.splice(index + 1, 0, { ...fields.resources[index] });
+    // A code points to one picture only, so the copy starts without it
+    next.splice(index + 1, 0, { ...fields.resources[index], code: undefined });
     change({ resources: next });
   };
   // An empty label fills in with the name of the site once the link is typed
@@ -732,6 +736,21 @@ function Editor({ editing, viewer, volatile, dirtyRef, onBack, onSaved, onDrafte
                             <input type="checkbox" checked={Boolean(resource.spoiler)} onChange={(event) => updateResource(index, { spoiler: event.target.checked })} />
                             Spoiler: hidden until clicked
                           </label>
+                          {/* A picture can be placed in the text by its code instead of being listed below */}
+                          {kind === 'image' && (
+                            <>
+                              <label className="fieldOption annoSpoilerToggle">
+                                <input type="checkbox" checked={Boolean(resource.code)} onChange={(event) => updateResource(index, { code: event.target.checked ? makeCode(fields.resources.map((other) => other.code)) : undefined })} />
+                                Use in markdown: not shown below the text
+                              </label>
+                              {resource.code && (
+                                <div className="annoCodeRow">
+                                  <code className="mdCode">{resource.code}</code>
+                                  <CopyButton text={resource.code} />
+                                </div>
+                              )}
+                            </>
+                          )}
                           {/* A video can have a thumbnail: tick the box, then upload the picture */}
                           {kind === 'video' && (
                             <>
