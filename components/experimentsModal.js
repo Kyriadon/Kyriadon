@@ -41,22 +41,30 @@ function ToneSelect({ tone, onChange }) {
   const uid = useId().replace(/:/g, '');
   const current = options.find((option) => option.id === tone) || options[0];
 
-  // While the menu is open: focus the chosen row and close on a click outside
+  // While the menu is open: focus the chosen row, keep the growing edge in view, close on a click outside
   useEffect(() => {
     if (!open) return undefined;
     const chosen = listRef.current?.querySelector('[aria-selected="true"]');
     chosen?.focus({ preventScroll: true });
     reveal(listRef.current, chosen, true);
-    // Only short screens give the list its own space, so only there is it scrolled into view
-    const settle = window.setTimeout(() => {
-      if (window.matchMedia('(max-height: 639px)').matches) wrapRef.current?.scrollIntoView({ block: 'nearest' });
-    }, 180);
+    // Follows the expansion frame by frame, so there is no second jump after it has finished
+    const started = performance.now();
+    let frame = 0;
+    const follow = (now) => {
+      const wrap = wrapRef.current;
+      const body = wrap?.closest('.sheetBody');
+      if (!body) return;
+      const hidden = wrap.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 12;
+      if (hidden > 0) body.scrollTop += hidden;
+      if (now - started < 420) frame = window.requestAnimationFrame(follow);
+    };
+    frame = window.requestAnimationFrame(follow);
     const onDown = (event) => {
       if (!wrapRef.current?.contains(event.target)) setOpen(false);
     };
     document.addEventListener('mousedown', onDown);
     return () => {
-      window.clearTimeout(settle);
+      window.cancelAnimationFrame(frame);
       document.removeEventListener('mousedown', onDown);
     };
   }, [open]);
