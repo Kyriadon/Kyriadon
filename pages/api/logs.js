@@ -7,6 +7,7 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from './auth/[...nextauth]';
 import { VIEW_REQUIRES_ROLE, appendLogs, audienceOf, deleteLogs, getRelease, getViewerRoles, isHiddenFrom, makeEntry, rateLimited, readLogs, readSettings } from '../../lib/logServer';
+import { upstashLogs } from '../../lib/redisMeter';
 import { STAFF_ACTIONS_REQUIRE_LOGIN, getStaffSession, listApprovals } from '../../lib/staffServer';
 
 export const config = { api: { bodyParser: { sizeLimit: '64kb' } } };
@@ -35,7 +36,7 @@ async function handleRequest(req, res) {
     const body = parseBody(req.body);
     const events = Array.isArray(body?.events) ? body.events.slice(0, 25) : [];
     // STAFF_ codes belong to the server (staff login and review). A browser cannot create look-alikes.
-    const fromBrowser = (event) => (/^\s*STAFF_/i.test(String(event?.code ?? '')) ? { ...event, code: `CLIENT_${String(event.code).trim()}` } : event);
+    const fromBrowser = (event) => (/^\s*(STAFF|UPSTASH)_/i.test(String(event?.code ?? '')) ? { ...event, code: `CLIENT_${String(event.code).trim()}` } : event);
     await appendLogs(events.map((event) => makeEntry(fromBrowser(event), { user, release })));
     return res.status(202).json({ accepted: events.length });
   }
@@ -67,6 +68,8 @@ async function handleRequest(req, res) {
       const approvals = await listApprovals(100);
       logs = logs.map((log) => (approvals[log.id] ? { ...log, approval: approvals[log.id] } : log));
     }
+    // Upstash status and errors (shown in the Server category), for staff, admins and developers
+    if (viewer.staff || viewer.admin || viewer.developer) logs = [...upstashLogs(release), ...logs];
     return res.status(200).json({ logs, viewer, release, serverTime: new Date().toISOString() });
   }
 
