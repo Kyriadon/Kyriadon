@@ -120,7 +120,7 @@ const userLabel = (log) => (log.user ? `${log.user.name} (${log.user.id})` : 'an
 
 // Server logs are the staff logins, the ones admins have to approve. Only the server can create
 // the STAFF_LOGIN code (the log API renames look-alikes from browsers), so the code is enough to know.
-const isServerLog = (log) => log?.code === 'STAFF_LOGIN';
+const isServerLog = (log) => log?.code === 'STAFF_LOGIN' || String(log?.code).startsWith('UPSTASH_'); // and the Upstash entries of the server
 
 // Server icon: two stacked units with a light and a slot each (it replaces the level icon on server logs)
 function IconServer({ size = 16 }) {
